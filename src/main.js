@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=6";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=6";
-import { PhysicsWorld } from "./physics.js?v=6";
-import { Effects, bounceScale } from "./effects.js?v=6";
-import { AudioEngine } from "./audio.js?v=6";
-import { ThemeManager } from "./theme.js?v=6";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=6";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=7";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=7";
+import { PhysicsWorld } from "./physics.js?v=7";
+import { Effects, bounceScale } from "./effects.js?v=7";
+import { AudioEngine } from "./audio.js?v=7";
+import { ThemeManager } from "./theme.js?v=7";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=7";
 
 /* ------------------------------------------------------------
    DOM
@@ -357,7 +357,8 @@ function bigBanner(x, y, text, color, size) {
   const now = performance.now();
   bannerLane = now - lastBannerAt < 320 ? Math.min(bannerLane + 1, 2) : 0;
   lastBannerAt = now;
-  fx.banner(x, y - bannerLane * (size + 12), text, color, size);
+  const shift = size >= 22 ? bannerLane * (size + 12) : 0;   // 작은 배너는 제자리
+  fx.banner(x, y - shift, text, color, size);
 }
 
 function plusText(gain, mult) {
@@ -434,7 +435,7 @@ function completeMission(m) {
     elMissionChip.classList.add("done");
     setTimeout(() => elMissionChip.classList.remove("done"), 700);
   }
-  bigBanner(W / 2, 68, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 17);
+  bigBanner(W * 0.3, 78, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 17);
   sfx.mission();
   vibrate([10, 30, 10]);
   const itemName = m.reward === "bomb" ? "폭탄" : "블록 교체";
