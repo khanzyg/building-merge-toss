@@ -146,6 +146,7 @@ export class ThemeManager {
       asset: this.images[level],
       emoji: t.emoji || LEVELS[level].emoji,
       label: t.label || LEVELS[level].short,
+      assetScale: t.assetScale || null,   // 단계별 확대(없으면 block.assetScale)
     };
   }
 

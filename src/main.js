@@ -698,7 +698,7 @@ function drawBlock(b, alpha = 1) {
 
   // 그림
   if (meta.asset && meta.asset.src) {
-    const s = (block.assetScale || FX.assetScale);
+    const s = meta.assetScale || block.assetScale || FX.assetScale;
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.995, 0, TAU);

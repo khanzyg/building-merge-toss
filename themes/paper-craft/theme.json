@@ -36,11 +36,11 @@
     "ring": "#fff8ec"
   },
   "levels": [
-    { "asset": "assets/lv0-coin100.png",    "emoji": "🪙", "label": "100" },
-    { "asset": "assets/lv1-coin500.png",    "emoji": "🪙", "label": "500" },
-    { "asset": "assets/lv2-bill10000.png",  "emoji": "💵", "label": "만원" },
-    { "asset": "assets/lv3-bill50000.png",  "emoji": "💴", "label": "5만" },
-    { "asset": "assets/lv4-gold.png",       "emoji": "🥇", "label": "금괴" },
+    { "asset": "assets/lv0-coin100.png",    "emoji": "🪙", "label": "100", "assetScale": 1.52 },
+    { "asset": "assets/lv1-coin500.png",    "emoji": "🪙", "label": "500", "assetScale": 1.45 },
+    { "asset": "assets/lv2-bill10000.png",  "emoji": "💵", "label": "만원", "assetScale": 1.34 },
+    { "asset": "assets/lv3-bill50000.png",  "emoji": "💴", "label": "5만", "assetScale": 1.26 },
+    { "asset": "assets/lv4-gold.png",       "emoji": "🥇", "label": "금괴", "assetScale": 1.2 },
     { "asset": "assets/lv5-room.png",       "emoji": "🏠", "label": "원룸" },
     { "asset": "assets/lv6-officetel.png",  "emoji": "🏢", "label": "오피스텔" },
     { "asset": "assets/lv7-apartment.png",  "emoji": "🏬", "label": "아파트" },

@@ -102,9 +102,8 @@ body::before{
   padding:0;
   border:7px solid var(--kraft);
   background:
-    /* 크라프트 종이 결 — 넓고 약하게 */
-    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 4px, rgba(120,86,50,.035) 4px 10px),
-    repeating-linear-gradient(0deg, rgba(120,86,50,.035) 0 1px, transparent 1px 7px),
+    /* 크라프트 종이 결 — 넓고 아주 약하게(직조가 아니라 종이 섬유 느낌) */
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 6px, rgba(120,86,50,.028) 6px 15px),
     radial-gradient(90% 55% at 50% 0%, rgba(255,255,255,.34), transparent 65%),
     linear-gradient(180deg, var(--stage-1), var(--stage-2));
   box-shadow:
@@ -135,7 +134,7 @@ body::before{
 .next-chip .face{
   width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
   font-size:16px;font-weight:900;overflow:hidden;
-  background-size:132%;background-position:center;
+  background-size:190%;background-position:center;
   box-shadow:0 1px 3px rgba(120,86,50,.35), inset 0 0 0 1.5px var(--ring);
 }
 .next-chip .val{font-size:8.5px;color:var(--ink-2);font-weight:700;font-variant-numeric:tabular-nums;}
