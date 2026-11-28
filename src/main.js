@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=3";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=3";
-import { PhysicsWorld } from "./physics.js?v=3";
-import { Effects, bounceScale } from "./effects.js?v=3";
-import { AudioEngine } from "./audio.js?v=3";
-import { ThemeManager } from "./theme.js?v=3";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=3";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=4";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=4";
+import { PhysicsWorld } from "./physics.js?v=4";
+import { Effects, bounceScale } from "./effects.js?v=4";
+import { AudioEngine } from "./audio.js?v=4";
+import { ThemeManager } from "./theme.js?v=4";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=4";
 
 /* ------------------------------------------------------------
    DOM
@@ -365,7 +365,7 @@ function startFever() {
   }
   if (stage && stage.classList) stage.classList.add("fever");
   if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.add("show");
-  fx.banner(W / 2, H * 0.3, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 34);
+  fx.banner(W / 2, H * 0.36, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 34);
   fx.burst(W / 2, H * 0.42, "#ffd75e", 18, 1.6);
   sfx.fever();
   vibrate([18, 50, 18, 50, 30]);
@@ -423,7 +423,7 @@ function completeMission(m) {
     elMissionChip.classList.add("done");
     setTimeout(() => elMissionChip.classList.remove("done"), 700);
   }
-  fx.banner(W / 2, H * 0.155, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 21);
+  fx.banner(W / 2, 68, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 17);
   sfx.mission();
   vibrate([10, 30, 10]);
   const itemName = m.reward === "bomb" ? "폭탄" : "블록 교체";
