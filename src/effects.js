@@ -10,7 +10,7 @@
    · 피버 금가루      : 화면 아래에서 금색 입자가 떠오른다 (V2)
    ============================================================ */
 
-import { TAU, rand } from "./util.js?v=8";
+import { TAU, rand } from "./util.js?v=9";
 
 /** 합체 직후 스쿼시 정도. bt(경과 초)가 null 이면 1(변형 없음). */
 export function bounceScale(body) {

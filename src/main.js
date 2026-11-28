@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=8";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=8";
-import { PhysicsWorld } from "./physics.js?v=8";
-import { Effects, bounceScale } from "./effects.js?v=8";
-import { AudioEngine } from "./audio.js?v=8";
-import { ThemeManager } from "./theme.js?v=8";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=8";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=9";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=9";
+import { PhysicsWorld } from "./physics.js?v=9";
+import { Effects, bounceScale } from "./effects.js?v=9";
+import { AudioEngine } from "./audio.js?v=9";
+import { ThemeManager } from "./theme.js?v=9";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=9";
 
 /* ------------------------------------------------------------
    DOM
