@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=7";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=7";
-import { PhysicsWorld } from "./physics.js?v=7";
-import { Effects, bounceScale } from "./effects.js?v=7";
-import { AudioEngine } from "./audio.js?v=7";
-import { ThemeManager } from "./theme.js?v=7";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=7";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=8";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=8";
+import { PhysicsWorld } from "./physics.js?v=8";
+import { Effects, bounceScale } from "./effects.js?v=8";
+import { AudioEngine } from "./audio.js?v=8";
+import { ThemeManager } from "./theme.js?v=8";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=8";
 
 /* ------------------------------------------------------------
    DOM
@@ -261,13 +261,13 @@ function spawnSpecial(kind, x) {
   const b = world.makeToken(kind, cx, dropYFor(r), r, 0, kind === "rock" ? 260 : 200);
   b.scale = 0.6;
   if (kind === "rock") {
-    fx.banner(cx, dropYFor(r) + 44, "🪨 세금 폭탄!", themes.palette.danger || "#c9452f", 20);
+    bigBanner(cx, 150, "🪨 세금 폭탄!", themes.palette.danger || "#c9452f", 20);
     fx.dust(cx, dropYFor(r), "#8b857c", 10);
     sfx.warn();
     vibrate([16, 40, 16]);
   } else {
     fx.burst(cx, dropYFor(r), "#ffd75e", 12, 1.1);
-    fx.banner(cx, dropYFor(r) + 34, "✨ 황금 딱지!", themes.palette.gold || "#e0a11c", 18);
+    bigBanner(cx, 214, "✨ 황금 딱지!", themes.palette.gold || "#e0a11c", 18);
     sfx.gold();
   }
   return b;
@@ -357,8 +357,8 @@ function bigBanner(x, y, text, color, size) {
   const now = performance.now();
   bannerLane = now - lastBannerAt < 320 ? Math.min(bannerLane + 1, 2) : 0;
   lastBannerAt = now;
-  const shift = size >= 22 ? bannerLane * (size + 12) : 0;   // 작은 배너는 제자리
-  fx.banner(x, y - shift, text, color, size);
+  const shift = bannerLane * (size >= 22 ? -(size + 12) : 26);   // 큰 배너는 위로, 작은 배너는 아래로
+  fx.banner(x, y + shift, text, color, size);
 }
 
 function plusText(gain, mult) {
@@ -1234,6 +1234,17 @@ function drawRock(b, alpha = 1) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("💣", 0, -th * 0.3 + r * 0.02);
+
+  // 경고 배지(!)
+  const bx = r * 0.72, by = -r * 0.72;
+  ctx.fillStyle = "#c9452f";
+  ctx.beginPath(); ctx.arc(bx, by, r * 0.3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#fff6e6";
+  ctx.lineWidth = Math.max(1.4, r * 0.07);
+  ctx.stroke();
+  ctx.fillStyle = "#fff6e6";
+  ctx.font = `900 ${Math.max(9, r * 0.42)}px -apple-system, sans-serif`;
+  ctx.fillText("!", bx, by + r * 0.01);
   ctx.restore();
 }
 
