@@ -2,14 +2,18 @@
 """
 100억 건물주 만들기 — 헤드리스 자동 테스트
 
-브라우저 없이 quickjs 엔진 + 가짜 DOM 으로 index.html 의 게임 스크립트를 실행해
-물리·머지·아이템·게임오버 흐름이 터지지 않는지 확인한다.
+브라우저 없이 quickjs 엔진 + 가짜 DOM 으로 src/ 모듈들을 그대로 실행해
+물리·머지·아이템·게임오버·테마 스키마가 깨지지 않았는지 확인한다.
 
-    pip install quickjs
+    pip install quickjs pillow
     python3 test/headless_test.py
+
+■ 동작 방식
+  ES Module 은 quickjs 가 직접 못 읽으므로, `import ...` 줄을 지우고
+  `export ` 접두어만 떼어낸 뒤 의존성 순서대로 이어 붙여 한 스크립트로 만든다.
+  → 모듈 간 전역 이름 충돌이 있으면 여기서 바로 SyntaxError 로 걸린다(의도된 안전장치).
 """
 import json
-import math
 import re
 import sys
 from pathlib import Path
@@ -20,12 +24,37 @@ except ImportError:
     sys.exit("quickjs 가 필요합니다:  pip install quickjs")
 
 ROOT = Path(__file__).resolve().parent.parent
-HTML = (ROOT / "index.html").read_text(encoding="utf-8")
 
-m = re.search(r"<script>(.*?)</script>", HTML, re.S)
-if not m:
-    sys.exit("index.html 에서 <script> 블록을 찾지 못했습니다")
-SRC = m.group(1)
+# 의존성 순서 (앞 → 뒤)
+MODULES = [
+    "src/util.js",
+    "src/config.js",
+    "src/physics.js",
+    "src/effects.js",
+    "src/audio.js",
+    "src/theme.js",
+    "src/main.js",
+]
+
+
+def build_source() -> str:
+    parts = []
+    for rel in MODULES:
+        p = ROOT / rel
+        if not p.exists():
+            sys.exit(f"모듈이 없습니다: {rel}")
+        src = p.read_text(encoding="utf-8")
+        # import 문 제거
+        src = re.sub(r"^\s*import\s+[^;\n]+;?\s*$", "", src, flags=re.M)
+        # export 접두어 제거
+        src = re.sub(r"^(\s*)export\s+(const|let|var|function|class|async)\b", r"\1\2", src, flags=re.M)
+        # export { ... } / export default 제거
+        src = re.sub(r"^\s*export\s*\{[^}]*\};?\s*$", "", src, flags=re.M)
+        parts.append(f"/* ===== {rel} ===== */\n{src}")
+    return "\n".join(parts)
+
+
+SRC = build_source()
 
 PRELUDE = r"""
 var __t = 0;
@@ -205,10 +234,13 @@ def check(name, ok, detail=""):
     print(("  ✅ " if ok else "  ❌ ") + name + (("  — " + detail) if detail else ""))
 
 
-print("\n=== 1. 스크립트 로드 및 초기 상태 ===")
+print("\n=== 0. 모듈 로드 ===")
+print("    " + " → ".join(MODULES))
 ctx = new_engine(random_value=0.0)
+check("모듈 7개가 충돌 없이 로드", not errors(ctx), str(errors(ctx))[:300])
+
+print("\n=== 1. 초기 상태 ===")
 st = state(ctx)
-check("스크립트 예외 없이 부팅", not errors(ctx), str(errors(ctx))[:300])
 check("보드 초기 블록 0개", st["n"] == 0, f'n={st["n"]}')
 check("초기 자산 표기", st["assetText"] == "0원", st["assetText"])
 check("JS 예외 없음(부팅)", st["bad"] == 0)
@@ -222,7 +254,6 @@ check("자산 UI 갱신", st["assetText"] == "100원", st["assetText"])
 check("NaN 없음", st["bad"] == 0)
 
 print("\n=== 3. 같은 레벨 2개 → 머지 (레벨 상승) ===")
-# Math.random=0 → 모든 드롭이 레벨0(100원)
 ctx.eval("__drop(0.3); __frames(40); __drop(0.3); __frames(90);")
 st = state(ctx)
 fmt = ctx.eval("window.__MERGE_GAME__.fmtWon(window.__MERGE_GAME__.S.asset)")
@@ -291,13 +322,17 @@ ctx4.eval("document.getElementById('btnShopAd')._l.click(); __frames(2);")
 items_after_ad = json.loads(ctx4.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
 check("광고 모달 후 +1 지급", items_after_ad["swap"] == 1, str(items_after_ad))
 
+print("\n=== 7-1. 990원 충전 (모의결제) ===")
+ctx4.eval("document.getElementById('btnShopAd')._l.click(); __frames(2);")   # 다시 소진 유도
+ctx4.eval("document.getElementById('btnShopPay')._l.click(); __frames(2);")
+items_paid = json.loads(ctx4.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
+check("모의결제 +3 지급", items_paid["swap"] >= 2, str(items_paid))
+
 print("\n=== 8. 금액 포맷 (원/만원/억) ===")
 ctx5 = new_engine(random_value=0.0)
 fmt_cases = json.loads(ctx5.eval("""
   JSON.stringify([100, 500, 10000, 55000, 1000000, 100000000, 320000000, 800000000, 3000000000, 10000000000]
-    .map(function(v){
-      return window.__MERGE_GAME__.fmtWon(v);
-    }))
+    .map(function(v){ return window.__MERGE_GAME__.fmtWon(v); }))
 """))
 print("    포맷:", " / ".join(fmt_cases))
 check("100원 표기", fmt_cases[0] == "100원", fmt_cases[0])
@@ -352,11 +387,89 @@ st_max = state(ctx6)
 check("강남 빌딩 2개 유지", st_max["n"] == 2, f'n={st_max["n"]}')
 check("강남 빌딩끼리 겹치지 않음", st_max["bad"] == 0)
 
-print("\n=== 10. 성능: 100프레임 렌더 호출 수 ===")
+print("\n=== 9-2. 콤보/연출 모듈 동작 ===")
+ctx7 = new_engine(random_value=0.0)
+ctx7.eval("""
+  (function(){
+    var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:701, level:0, x:180, y:600, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:702, level:0, x:190, y:600, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctx7.eval("__frames(4);")
+fx_state = json.loads(ctx7.eval("""
+  (function(){
+    var f = window.__MERGE_GAME__.fx;
+    var body = window.__MERGE_GAME__.S.bodies[0];
+    return JSON.stringify({ particles: f.particles.length, floats: f.floats.length,
+                            ripples: f.ripples.length, hasBt: !!(body && body.bt !== undefined && body.bt !== null) });
+  })()
+"""))
+check("합체 시 색종이 파티클 생성", fx_state["particles"] > 0, str(fx_state))
+check("합체 시 금액 텍스트 생성", fx_state["floats"] > 0, str(fx_state))
+check("합체 물결 링 생성", fx_state["ripples"] > 0, str(fx_state))
+check("새 블록에 스쿼시 애니메이션 부여", fx_state["hasBt"], str(fx_state))
+
+print("\n=== 9-3. 테마 매니저 (그림 없이 폴백) ===")
+ctx8 = new_engine(random_value=0.0)
+ctx8.eval("__frames(3);")
+theme_state = json.loads(ctx8.eval("""
+  (function(){
+    var t = window.__MERGE_GAME__.themes;
+    return JSON.stringify({ id: t.installedId, hasAsset: !!t.asset(2), levels: t.themes.length });
+  })()
+"""))
+check("테마 매니저가 폴백으로도 살아 있음", theme_state["levels"] >= 1, str(theme_state))
+
+print("\n=== 10. 성능: 렌더 호출 수 ===")
 calls = int(ctx2.eval("__ctxCalls"))
 check("렌더 루프 동작(캔버스 호출 발생)", calls > 1000, f"calls={calls}")
 
-print("\n" + "=" * 56)
+# ---------------------------------------------------------------
+# 11. 테마 파일 스키마 검사 (정적 검사)
+# ---------------------------------------------------------------
+print("\n=== 11. 테마 스키마 / 에셋 파일 검사 ===")
+from PIL import Image  # noqa: E402
+
+manifest_path = ROOT / "themes" / "index.json"
+check("themes/index.json 존재", manifest_path.exists())
+manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"themes": []}
+check("매니페스트에 테마 1개 이상", len(manifest.get("themes", [])) >= 1, str(len(manifest.get("themes", []))))
+
+LEVEL_COUNT = 10
+for entry in manifest.get("themes", []):
+    tid = entry.get("id")
+    tf = ROOT / "themes" / tid / "theme.json"
+    if not tf.exists():
+        check(f"[{tid}] theme.json 존재", False)
+        continue
+    theme = json.loads(tf.read_text(encoding="utf-8"))
+    check(f"[{tid}] 필수 키(id/name/levels/palette)",
+          all(k in theme for k in ("id", "name", "levels", "palette")))
+    check(f"[{tid}] levels 10단계", len(theme.get("levels", [])) == LEVEL_COUNT,
+          str(len(theme.get("levels", []))))
+    check(f"[{tid}] id 일치", theme.get("id") == tid, f'{theme.get("id")} vs {tid}')
+    missing, bad_png = [], []
+    for i, lv in enumerate(theme.get("levels", [])):
+        rel = lv.get("asset")
+        f = ROOT / "themes" / tid / rel if rel else None
+        if not f or not f.exists():
+            missing.append(rel or f"levels[{i}].asset 없음")
+            continue
+        try:
+            im = Image.open(f)
+            if im.mode not in ("RGBA", "LA", "P"): bad_png.append(f"{rel}:{im.mode}")
+            elif im.size[0] != im.size[1]: bad_png.append(f"{rel}:{im.size}")
+            elif im.size[0] > 512: bad_png.append(f"{rel}:{im.size[0]}px(>512)")
+        except Exception as e:
+            bad_png.append(f"{rel}:{e}")
+    check(f"[{tid}] 10단계 에셋 파일 모두 존재", not missing, ", ".join(missing))
+    check(f"[{tid}] PNG 규격(정사각·투명·512px 이하)", not bad_png, ", ".join(bad_png))
+
+# ---------------------------------------------------------------
+print("\n" + "=" * 60)
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
 print(f"결과: {passed}/{total} 통과")

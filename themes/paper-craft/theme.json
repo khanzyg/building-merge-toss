@@ -1,0 +1,50 @@
+{
+  "id": "paper-craft",
+  "name": "페이퍼 아트",
+  "version": "1.0.0",
+  "author": "Pickle",
+  "price": 0,
+  "currency": "KRW",
+  "description": "오리고 접은 종이 메달 블록 · 크라프트 보드",
+  "preview": "assets/lv9-gangnam.png",
+  "block": {
+    "assetScale": 1.14,
+    "ring": "#fff8ec",
+    "shadow": "rgba(90,60,30,.30)",
+    "label": false
+  },
+  "sound": {
+    "basePitch": 1
+  },
+  "palette": {
+    "bg-1": "#fdf3e0",
+    "bg-2": "#ecd8b6",
+    "bg-3": "#dfc59c",
+    "stage-1": "#e9d3ae",
+    "stage-2": "#d9bd93",
+    "ink": "#4a3524",
+    "ink-2": "#7a6047",
+    "muted": "#9a8163",
+    "paper": "#fffaf0",
+    "paper-2": "#f6e9d2",
+    "kraft": "#c9a578",
+    "kraft-2": "#a9834f",
+    "accent": "#e2703a",
+    "accent-2": "#f2a95c",
+    "gold": "#e0a11c",
+    "danger": "#c9452f",
+    "ring": "#fff8ec"
+  },
+  "levels": [
+    { "asset": "assets/lv0-coin100.png",    "emoji": "🪙", "label": "100" },
+    { "asset": "assets/lv1-coin500.png",    "emoji": "🪙", "label": "500" },
+    { "asset": "assets/lv2-bill10000.png",  "emoji": "💵", "label": "만원" },
+    { "asset": "assets/lv3-bill50000.png",  "emoji": "💴", "label": "5만" },
+    { "asset": "assets/lv4-gold.png",       "emoji": "🥇", "label": "금괴" },
+    { "asset": "assets/lv5-room.png",       "emoji": "🏠", "label": "원룸" },
+    { "asset": "assets/lv6-officetel.png",  "emoji": "🏢", "label": "오피스텔" },
+    { "asset": "assets/lv7-apartment.png",  "emoji": "🏬", "label": "아파트" },
+    { "asset": "assets/lv8-tower.png",      "emoji": "🗼", "label": "타워" },
+    { "asset": "assets/lv9-gangnam.png",    "emoji": "👑", "label": "강남" }
+  ]
+}
