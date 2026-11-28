@@ -2,17 +2,22 @@
    src/main.js — 게임 본체 (루프 · 입력 · HUD · 모달 · 렌더)
    ------------------------------------------------------------
    의존: config(밸런스) · physics(물리) · audio(소리) ·
-         effects(연출) · theme(그림/색)
-   이 파일은 "게임 진행"만 담당하고, 그림·소리·밸런스는 전부
-   다른 모듈에서 온다. 그래서 테마 교체/밸런스 수정이 한 파일로 끝난다.
+         effects(연출) · theme(그림/색) · progress(계급/미션/피버)
+   이 파일은 "게임 진행"만 담당하고, 그림·소리·밸런스·규칙은
+   전부 다른 모듈에서 온다. 그래서 테마 교체/밸런스 수정이 한 파일로 끝난다.
+
+   V2 추가: 부동산 계급 게이지 · 순환 미션 · 피버 타임 ·
+            돌발 특수 블록(세금 폭탄/황금 딱지) · 히트스톱/화면 흔들림 ·
+            착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY } from "./config.js";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js";
 import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js";
 import { PhysicsWorld } from "./physics.js";
 import { Effects, bounceScale } from "./effects.js";
 import { AudioEngine } from "./audio.js";
 import { ThemeManager } from "./theme.js";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js";
 
 /* ------------------------------------------------------------
    DOM
@@ -27,6 +32,16 @@ const elNextVal = document.getElementById("nextVal");
 const elHint = document.getElementById("hint");
 const elCombo = document.getElementById("combo");
 const elFoot = document.getElementById("foot");
+
+const elRankEmoji = document.getElementById("rankEmoji");
+const elRankName = document.getElementById("rankName");
+const elRankPct = document.getElementById("rankPct");
+const elRankFill = document.getElementById("rankFill");
+const elRankNext = document.getElementById("rankNext");
+const elRankBar = document.getElementById("rankBar");
+const elMissionText = document.getElementById("missionText");
+const elMissionChip = document.getElementById("missionChip");
+const elFeverBadge = document.getElementById("feverBadge");
 
 const mdOver = document.getElementById("mdOver");
 const mdShop = document.getElementById("mdShop");
@@ -55,6 +70,14 @@ const S = {
   lastMergeAt: -99,
   soundOn: true,
   lastDrop: 0,
+  /* --- V2 --- */
+  feverBonus: 0,        // 피버 동안 추가로 번 자산(보드 합계와 별도)
+  drops: 0,             // 총 드롭 수(특수 블록 스케줄용)
+  merges: 0,
+  hitstop: 0,           // 남은 히트스톱(초)
+  shakeT: 0,            // 화면 흔들림 잔량(0~1)
+  shakeMag: 0,          // 흔들림 최대 px
+  rockIncoming: false,  // 다음 드롭에 돌덩이 예고됨
 };
 
 /** 물리 월드 — S.bodies / S.gameOver / S.overTimer 는 월드 값을 그대로 본다 */
@@ -84,6 +107,11 @@ Object.defineProperties(S, {
 
 const fx = new Effects({ floatRise: FX.floatRise });
 const sfx = new AudioEngine();
+const ranks = new RankTracker(0);
+const missions = new MissionCycle(MISSIONS);
+const fever = new FeverState(FEVER);
+const specials = new SpecialScheduler(SPECIAL);
+
 const themes = new ThemeManager({
   onChange: (theme) => {
     try {
@@ -162,29 +190,63 @@ function drawNextChip() {
   elNextVal.textContent = meta.label;
 }
 
+function dropYFor(radius) {
+  return Math.max(LOGIC.topPad, radius * 0.95 + 10);
+}
 function dropY(level) {
-  return Math.max(LOGIC.topPad, LEVELS[level].r * 0.95 + 10);
+  return dropYFor(LEVELS[level].r);
 }
 
 function captureSnapshot() {
   S.snapshot = {
-    bodies: world.bodies.map((b) => ({ level: b.level, x: b.x, y: b.y, vx: b.vx, vy: b.vy })),
+    bodies: world.bodies.map((b) => ({
+      level: b.level, x: b.x, y: b.y, vx: b.vx, vy: b.vy,
+      token: b.token || null, r: b.r,
+    })),
     current: S.current,
     next: S.next,
     asset: S.asset,
+    feverBonus: S.feverBonus,
   };
 }
 
 function dropAt(nx) {
   if (world.gameOver || S.dropCool > 0) return;
   captureSnapshot();
+
+  const x0 = clamp(nx * W, 18, W - 18);
+  S.drops += 1;
+  S.lastDrop = performance.now();
+
+  // 돌발 특수 블록 판정 (예고 → 등장)
+  const ev = specials.next(S.asset);
+  if (ev === "warn") {
+    S.rockIncoming = true;
+    fx.banner(W / 2, H * 0.34, "🪨 세금 폭탄 예고!", themes.palette.danger || "#c9452f", 22);
+    toast("다음 드롭에 세금 폭탄이 떨어져요! 폭탄 아이템으로만 부술 수 있어요");
+    sfx.warn();
+    vibrate([10, 60, 10]);
+  } else if (ev === "rock") {
+    S.rockIncoming = false;
+    spawnSpecial("rock", x0);
+    S.dropCool = 0.26;
+    sfx.drop();
+    updateHUD();
+    hideHintSoon();
+    return;                     // 이번 드롭은 돌덩이 — 큐는 그대로
+  }
+
   const L = LEVELS[S.current];
   const x = clamp(nx * W, L.r + 4, W - L.r - 4);
   const b = world.make(S.current, x, dropY(S.current), 0, 240);
   b.scale = 0.72;
+
+  if (ev === "gold") {
+    spawnSpecial("gold", clamp(x + L.r * 0.4, SPECIAL.gold.r + 4, W - SPECIAL.gold.r - 4));
+  }
+
   S.asset = recomputeAsset();
   S.dropCool = 0.26;
-  S.lastDrop = performance.now();
   sfx.drop();
   vibrate(4);
   updateHUD();
@@ -192,8 +254,33 @@ function dropAt(nx) {
   hideHintSoon();
 }
 
+/** 특수 토큰 생성 — 돌덩이(rock) / 황금 딱지(gold) */
+function spawnSpecial(kind, x) {
+  const cfg = kind === "rock" ? SPECIAL.rock : SPECIAL.gold;
+  const r = cfg.r;
+  const cx = clamp(x, r + 4, W - r - 4);
+  const b = world.makeToken(kind, cx, dropYFor(r), r, 0, kind === "rock" ? 260 : 200);
+  b.scale = 0.6;
+  if (kind === "rock") {
+    fx.banner(cx, dropYFor(r) + 44, "🪨 세금 폭탄!", themes.palette.danger || "#c9452f", 20);
+    fx.dust(cx, dropYFor(r), "#8b857c", 10);
+    sfx.warn();
+    vibrate([16, 40, 16]);
+  } else {
+    fx.burst(cx, dropYFor(r), "#ffd75e", 12, 1.1);
+    fx.banner(cx, dropYFor(r) + 34, "✨ 황금 딱지!", themes.palette.gold || "#e0a11c", 18);
+    sfx.gold();
+  }
+  return b;
+}
+
 function recomputeAsset() {
-  return world.bodies.reduce((s, b) => s + LEVELS[b.level].value, 0);
+  let sum = 0;
+  for (const b of world.bodies) {
+    if (b.level < 0) continue;              // 특수 토큰은 자산에 포함하지 않는다
+    sum += LEVELS[b.level].value;
+  }
+  return sum + S.feverBonus;
 }
 
 /* ------------------------------------------------------------
@@ -204,18 +291,56 @@ function handleMerge(nb, lv, x, y) {
   if (now - S.lastMergeAt < FX.comboWindow) S.combo += 1;
   else S.combo = 1;
   S.lastMergeAt = now;
+  S.merges += 1;
+
+  /* 피버: 콤보 3연쇄 → 8초간 점수 2배 */
+  if (fever.check(S.combo)) startFever();
+
+  /* 피버 중에는 이번 합체의 "가치 상승분"을 한 번 더 준다(=2배) */
+  const gain = lv >= 1
+    ? LEVELS[lv].value - 2 * LEVELS[lv - 1].value
+    : LEVELS[lv].value;
+  if (fever.active) S.feverBonus += Math.max(0, gain);
 
   S.asset = recomputeAsset();
   const meta = themes.levelMeta(lv);
+  const mult = fever.active ? FEVER.scoreMult : 1;
 
-  fx.floatText(x, y - nb.r * 0.55, "+" + fmtWon(LEVELS[lv].value), themes.palette.accent || "#e2703a");
-  fx.confetti(x, y, themes.fxColors, Math.min(FX.confetti + lv * 2, 34), lv >= 6 ? 1.35 : 1);
-  fx.ripple(x, y, themes.block.ring || "#fff8ec");
-  sfx.merge(lv, S.combo - 1);
+  /* ---- 연출 ---- */
+  fx.floatText(
+    x, y - nb.r * 0.55,
+    plusText(gain, mult),
+    fever.active ? (themes.palette.gold || "#e0a11c") : (themes.palette.accent || "#e2703a")
+  );
+  fx.burst(x, y, themes.palette.gold || "#e0a11c", lv >= 5 ? 14 : 9, lv >= 5 ? 1.3 : 1);
+  fx.confetti(x, y, themes.fxColors, Math.min(FX.confetti + lv * 2, 44), lv >= 6 ? 1.4 : 1);
+  fx.ripple(x, y, themes.block.ring || "#fff8ec", lv >= 4 ? 1.5 : 1);
+  if (lv >= 4) fx.dust(x, y, themes.palette.kraft || "#c9a578", 8 + lv);
+
+  /* ---- 콤보 팝업 ---- */
+  if (S.combo >= 2) {
+    const label = S.combo >= 5 ? `FEVER ×${S.combo}` : S.combo >= 4 ? `AMAZING! ×${S.combo}` : S.combo >= 3 ? `GREAT! ×${S.combo}` : "2 COMBO!";
+    fx.banner(clamp(x, W * 0.3, W * 0.7), Math.max(y - nb.r - 26, H * 0.22),
+      label, themes.palette.accent || "#e2703a", 24 + Math.min(S.combo, 6) * 2);
+  }
+
+  /* ---- 손맛: 히트스톱 + 화면 흔들림 (금괴 이상) ---- */
+  if (lv >= 4) {
+    S.hitstop = Math.max(S.hitstop, lv >= 7 ? FX.hitstop.lv7 : FX.hitstop.lv4);
+    const mag = lv >= 8 ? FX.shake.lv8 : lv >= 6 ? FX.shake.lv6 : FX.shake.lv4;
+    S.shakeMag = Math.max(S.shakeMag, mag);
+    S.shakeT = 1;
+  }
+
+  sfx.merge(lv, S.combo);
   vibrate(lv >= 6 ? 26 : 12);
   flashAsset();
   showCombo(S.combo);
   updateHUD();
+
+  /* ---- 미션 ---- */
+  const done = missions.onMerge({ level: lv, combo: S.combo });
+  if (done) completeMission(done);
 
   if (lv === MAXLV && !S.won) {
     S.won = true;
@@ -223,6 +348,11 @@ function handleMerge(nb, lv, x, y) {
     setTimeout(showWin, 520);
   }
   return meta;
+}
+
+function plusText(gain, mult) {
+  const txt = "+" + fmtWon(Math.max(0, gain));
+  return mult > 1 ? `${txt} ×${mult}` : txt;
 }
 
 let comboTimer = null;
@@ -233,6 +363,132 @@ function showCombo(n) {
   elCombo.classList.add("show");
   clearTimeout(comboTimer);
   comboTimer = setTimeout(() => elCombo.classList.remove("show"), 900);
+}
+
+/* ------------------------------------------------------------
+   V2: 피버 / 계급 / 미션
+   ------------------------------------------------------------ */
+function startFever() {
+  if (!fever.active) {
+    fever.left = FEVER.duration;
+    fever.total = FEVER.duration;
+  }
+  if (stage && stage.classList) stage.classList.add("fever");
+  if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.add("show");
+  fx.banner(W / 2, H * 0.3, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 34);
+  fx.burst(W / 2, H * 0.42, "#ffd75e", 18, 1.6);
+  sfx.fever();
+  vibrate([18, 50, 18, 50, 30]);
+  toast("🔥 피버 타임! 8초간 머지 점수 2배");
+  const done = missions.onFever();
+  if (done) completeMission(done);
+}
+
+function endFever() {
+  if (stage && stage.classList) stage.classList.remove("fever");
+  if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.remove("show");
+}
+
+function renderRank(info) {
+  if (elRankEmoji) elRankEmoji.textContent = info.rank.emoji;
+  if (elRankName) elRankName.textContent = info.rank.name;
+  if (elRankPct) elRankPct.textContent = info.pct + "%";
+  if (elRankFill && elRankFill.style) elRankFill.style.width = info.pct + "%";
+  if (elRankBar && elRankBar.style) elRankBar.style.background = info.rank.color;
+  if (elRankNext) {
+    elRankNext.textContent = info.next
+      ? `다음 ${info.next.name} · ${fmtWon(info.toNext)} 남음`
+      : "최고 계급 달성! 🏛️";
+  }
+}
+
+let rankBannerTimer = null;
+function showRankBanner(info) {
+  const el = document.getElementById("rankBanner");
+  if (el && el.classList) {
+    el.textContent = `${info.rank.emoji} ${info.rank.name} 달성!`;
+    el.classList.add("show");
+    clearTimeout(rankBannerTimer);
+    rankBannerTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+  fx.banner(W / 2, H * 0.3, `${info.rank.emoji} ${info.rank.name}!`, themes.palette.gold || "#e0a11c", 30);
+  fx.confetti(W / 2, H * 0.32, themes.fxColors, 40, 1.5);
+  sfx.rankUp();
+  vibrate([12, 40, 12, 40, 24]);
+}
+
+function updateRank() {
+  const r = ranks.update(S.asset);
+  renderRank(r.info);
+  if (r.up) showRankBanner(r.info);
+}
+
+function updateMissionChip() {
+  if (elMissionText) elMissionText.textContent = missions.label;
+}
+
+function completeMission(m) {
+  grantItem(m.reward, 1);
+  if (elMissionChip && elMissionChip.classList) {
+    elMissionChip.classList.add("done");
+    setTimeout(() => elMissionChip.classList.remove("done"), 700);
+  }
+  fx.banner(W / 2, H * 0.26, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 26);
+  sfx.mission();
+  vibrate([10, 30, 10]);
+  const itemName = m.reward === "bomb" ? "폭탄" : "블록 교체";
+  toast(`미션 완료! ${itemName} +1`);
+  updateMissionChip();
+}
+
+function grantItem(kind, n = 1) {
+  S.items[kind] = Math.min(9, (S.items[kind] || 0) + n);
+  refreshItemBadges();
+}
+
+/* ------------------------------------------------------------
+   V2: 황금 딱지 — 닿은 첫 일반 블록을 1단계 승급
+   ------------------------------------------------------------ */
+function upgradeBlock(b) {
+  const nl = Math.min(MAXLV, b.level + 1);
+  if (nl === b.level) return;
+  b.level = nl;
+  b.r = LEVELS[nl].r;
+  b.pop = 1;
+  b.bt = 0;
+  b.scale = 1;
+  S.asset = recomputeAsset();
+  updateHUD();
+  if (nl === MAXLV && !S.won) {
+    S.won = true;
+    sfx.win();
+    setTimeout(showWin, 520);
+  }
+}
+
+function resolveGold() {
+  const all = world.bodies;
+  const golds = [];
+  for (const b of all) if (b.token === "gold") golds.push(b);
+  if (!golds.length) return;
+
+  for (const g of golds) {
+    let target = null;
+    let bestD = Infinity;
+    for (const b of all) {
+      if (b.token || b.level < 0 || b === g) continue;
+      const d = Math.hypot(b.x - g.x, b.y - g.y) - (b.r + g.r);
+      if (d < 3 && d < bestD) { bestD = d; target = b; }
+    }
+    if (!target) continue;
+
+    world.bodies = world.bodies.filter((x) => x !== g);
+    fx.burst(g.x, g.y, "#ffd75e", 14, 1.25);
+    fx.banner(g.x, g.y - 26, "✨ 승급!", themes.palette.gold || "#e0a11c", 20);
+    sfx.gold();
+    vibrate(18);
+    upgradeBlock(target);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -249,6 +505,8 @@ function updateHUD() {
   const goalEl = document.getElementById("goal");
   if (goalEl) goalEl.textContent = LEVELS[Math.min(top + 1, MAXLV)].name;
 
+  updateRank();
+  updateMissionChip();
   refreshItemBadges();
 }
 
@@ -280,7 +538,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
 }
 
 let hintHidden = false;
@@ -296,15 +554,26 @@ function hideHintSoon() {
 function useBomb(x, y) {
   const R = 92;
   let n = 0;
+  let rocks = 0;
   world.bodies = world.bodies.filter((b) => {
     const d = Math.hypot(b.x - x, b.y - y);
-    if (d < R + b.r * 0.65) { n++; return false; }
+    if (d < R + b.r * 0.65) {
+      n++;
+      if (b.token === "rock") rocks++;
+      return false;
+    }
     return true;
   });
   if (n === 0) { toast("근처에 부술 블록이 없어요"); return false; }
-  fx.confetti(x, y, themes.fxColors, 26, 1.2);
+  fx.burst(x, y, "#ffd75e", 12, 1.4);
+  fx.confetti(x, y, themes.fxColors, 30, 1.25);
   fx.floatText(x, y - 20, "💥 " + n + "개", "#c9452f");
-  sfx.boom();
+  if (rocks) {
+    fx.banner(x, Math.max(y - 60, 80), "🪨 세금 폭탄 파괴!", themes.palette.danger || "#c9452f", 20);
+    sfx.rockBreak();
+  } else {
+    sfx.boom();
+  }
   vibrate(30);
   S.asset = recomputeAsset();
   updateHUD();
@@ -314,12 +583,14 @@ function useBomb(x, y) {
 function doUndo() {
   if (!S.snapshot) { toast("되돌릴 수 있는 한 수가 없어요"); return false; }
   world.bodies = S.snapshot.bodies.map((o) => {
+    if (o.token) return world.makeToken(o.token, o.x, o.y, o.r, o.vx, o.vy);
     const b = world.make(o.level, o.x, o.y, o.vx, o.vy);
     b.scale = 1;
     return b;
   });
   S.current = S.snapshot.current;
   S.next = S.snapshot.next;
+  S.feverBonus = S.snapshot.feverBonus || 0;
   S.queue = [];
   refillQueue();
   S.asset = recomputeAsset();
@@ -418,7 +689,7 @@ function closeModal(el) { if (el && el.classList) el.classList.remove("show"); }
 
 let shopTarget = "bomb";
 const ITEM_META = {
-  bomb: { emoji: "💣", title: "폭탄이 없어요", sub: "주변 블록을 한 번에 날려요. 광고를 보거나 990원으로 충전할 수 있어요." },
+  bomb: { emoji: "💣", title: "폭탄이 없어요", sub: "주변 블록을 한 번에 날려요. 세금 폭탄은 이걸로만 부술 수 있어요. 광고를 보거나 990원으로 충전할 수 있어요." },
   undo: { emoji: "↩️", title: "되돌리기가 없어요", sub: "마지막 한 수를 취소해요. 광고를 보거나 990원으로 충전할 수 있어요." },
   swap: { emoji: "🔄", title: "블록 교체가 없어요", sub: "다음 블록을 다른 걸로 바꿔요. 광고를 보거나 990원으로 충전할 수 있어요." },
 };
@@ -437,13 +708,24 @@ function openShop(kind) {
 function startOver() {
   world.reset([]);
   fx.clear();
+  fever.reset();
+  endFever();
+  ranks.reset(0);
+  missions.reset();
+  specials.reset();
   S.queue = [];
   S.asset = 0;
-  S.won = false;
+  S.won = false;                    // 최고 기록(S.best)은 유지
   S.snapshot = null;
   S.itemMode = null;
   S.dropCool = 0;
   S.combo = 0;
+  S.merges = 0;
+  S.drops = 0;
+  S.feverBonus = 0;
+  S.hitstop = 0;
+  S.shakeT = 0;
+  S.rockIncoming = false;
   S.items = { bomb: 1, undo: 1, swap: 1 };
   refillQueue();
   takeNext();
@@ -478,7 +760,8 @@ function rescue() {
 }
 
 function shareText() {
-  return `🏢 100억 건물주 만들기\n내 자산 ${fmtWon(S.best)} · 최고 기록!\n너도 강남 빌딩 세워봐 👑\n${location.href}`;
+  const info = rankInfo(S.best);
+  return `🏢 100억 건물주 만들기\n내 자산 ${fmtWon(S.best)} · ${info.rank.name} ${info.rank.emoji}\n너도 강남 빌딩 세워봐 👑\n${location.href}`;
 }
 async function share() {
   const text = shareText();
@@ -607,47 +890,82 @@ window.addEventListener("keydown", (e) => {
 });
 
 /* ------------------------------------------------------------
-   렌더
+   렌더 — 보드 장식
    ------------------------------------------------------------ */
 function drawDangerZone() {
   const dy = LOGIC.dangerPad;
-  const warn = world.overTimer > 0.15;
   const palette = themes.palette;
   const color = palette.danger || "#c9452f";
+  const t = performance.now() / 1000;
 
-  if (warn) {
-    const a = 0.06 + Math.sin(performance.now() / 130) * 0.03;
+  // 위험선에 가까운 블록이 있을수록 강해지는 경고
+  let near = 0;
+  for (const b of world.bodies) {
+    const d = (b.y - b.r) - dy;
+    if (d < FX.glow) near = Math.max(near, 1 - Math.max(0, d) / FX.glow);
+  }
+  const warn = world.overTimer > 0.12;
+  const pulse = 0.5 + 0.5 * Math.sin(t * (warn ? 9 : 5));
+  const level = Math.max(near, warn ? 1 : 0);
+
+  if (level > 0.02) {
+    const a = 0.05 + level * (0.10 + 0.07 * pulse);
+    const grad = ctx.createLinearGradient(0, 0, 0, dy);
+    grad.addColorStop(0, "rgba(201,69,47,0)");
+    grad.addColorStop(1, `rgba(201,69,47,${a})`);
     ctx.save();
-    ctx.globalAlpha = Math.max(0.02, a);
-    ctx.fillStyle = color;
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, dy);
     ctx.restore();
   }
 
   ctx.save();
-  ctx.setLineDash([7, 7]);
-  ctx.lineWidth = 1.4;
-  ctx.globalAlpha = warn ? 0.95 : 0.5;
+  // 경고 글로우가 붉게 맥박친다
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 4 + 14 * level * (0.6 + 0.4 * pulse);
+  ctx.setLineDash([8, 7]);
+  ctx.lineDashOffset = -t * (level > 0.4 ? 34 : 12);
+  ctx.lineWidth = 1.6 + 1.2 * level;
+  ctx.globalAlpha = 0.45 + 0.55 * level;
   ctx.strokeStyle = color;
   ctx.beginPath();
   ctx.moveTo(6, dy);
   ctx.lineTo(W - 6, dy);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
 
   // 위험선 라벨(종이 테이프)
-  ctx.globalAlpha = warn ? 1 : 0.7;
-  ctx.font = "800 8.5px -apple-system, 'Apple SD Gothic Neo', sans-serif";
+  ctx.globalAlpha = warn || near > 0.5 ? 1 : 0.75;
+  ctx.font = "900 8.5px -apple-system, 'Apple SD Gothic Neo', sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const label = "DANGER";
   const tw = ctx.measureText(label).width;
   ctx.fillStyle = palette.paper || "#fffaf0";
-  roundRect(ctx, 6, dy - 8, tw + 12, 15, 4);
+  roundRect(ctx, 7, dy - 8.5, tw + 13, 16, 4);
   ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(201,69,47,${0.3 + 0.5 * level})`;
+  ctx.stroke();
   ctx.fillStyle = color;
-  ctx.fillText(label, 12, dy + 0.5);
+  ctx.fillText(label, 13.5, dy + 0.5);
   ctx.restore();
+}
+
+/** 착지 예측 — 이 x 로 떨어뜨렸을 때 가장 먼저 닿는 y(블록 중심) */
+function predictLanding(cx, r) {
+  let best = H - 3;                      // 바닥에 놓였을 때 중심 y
+  for (const b of world.bodies) {
+    const dx = cx - b.x;
+    const rr = r + b.r;
+    if (Math.abs(dx) < rr) {
+      const dy = Math.sqrt(Math.max(0, rr * rr - dx * dx));
+      const y = b.y - dy;
+      if (y < best) best = y;
+    }
+  }
+  return clamp(best, r + 2, H - r);
 }
 
 function drawDropGuide() {
@@ -655,32 +973,121 @@ function drawDropGuide() {
   const L = LEVELS[S.current];
   const cx = clamp(S.aim * W, L.r + 4, W - L.r - 4);
   const accent = themes.palette.accent || "#e2703a";
+  const top = dropY(S.current) + L.r;
+  const land = predictLanding(cx, L.r);
+  const a = S.aiming ? 0.42 : 0.2;
+
   ctx.save();
-  ctx.globalAlpha = S.aiming ? 0.34 : 0.16;
+  ctx.globalAlpha = a;
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.3;
   ctx.setLineDash([4, 7]);
   ctx.beginPath();
-  ctx.moveTo(cx, dropY(S.current) + L.r);
-  ctx.lineTo(cx, H - 8);
+  ctx.moveTo(cx, top);
+  ctx.lineTo(cx, Math.max(top, land - L.r * 0.2));
   ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 착지 링
+  ctx.globalAlpha = S.aiming ? 0.85 : 0.45;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(cx, land + L.r * 0.55, L.r * 0.82, L.r * 0.26, 0, 0, TAU);
+  ctx.stroke();
+  ctx.globalAlpha = S.aiming ? 0.35 : 0.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, land + L.r * 0.55, L.r * 0.5, L.r * 0.16, 0, 0, TAU);
+  ctx.stroke();
+
+  // 착지 지점 십자
+  ctx.globalAlpha = S.aiming ? 0.7 : 0.32;
+  const k = Math.max(3, L.r * 0.18);
+  ctx.beginPath();
+  ctx.moveTo(cx - k, land + L.r * 0.55);
+  ctx.lineTo(cx + k, land + L.r * 0.55);
+  ctx.moveTo(cx, land + L.r * 0.55 - k * 0.6);
+  ctx.lineTo(cx, land + L.r * 0.55 + k * 0.6);
+  ctx.stroke();
+
+  // 착지 미리보기(아주 옅은 그림자 원)
+  ctx.globalAlpha = S.aiming ? 0.16 : 0.08;
+  ctx.fillStyle = themes.palette.kraft || "#c9a578";
+  ctx.beginPath();
+  ctx.ellipse(cx, land + L.r * 0.62, L.r * 0.95, L.r * 0.95, 0, 0, TAU);
+  ctx.fill();
   ctx.restore();
 }
 
-/** 블록 하나 그리기 — 테마 그림이 있으면 종이 원판 위에 이미지를 얹는다 */
+/* ------------------------------------------------------------
+   렌더 — 블록
+   ------------------------------------------------------------ */
+/** 종이 원판 공통(두께·광택) — 그림 위/아래 장식 */
+function drawPaperPlate(r, ringColor, tint, tint2, th) {
+  // 두께(단면)
+  ctx.fillStyle = tint2;
+  ctx.globalAlpha *= 0.92;
+  ctx.beginPath();
+  ctx.arc(0, th, r * 0.985, 0, TAU);
+  ctx.fill();
+  ctx.globalAlpha /= 0.92;
+
+  // 원판 본체
+  const g = ctx.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.1, 0, -r * 0.04, r * 1.16);
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.52, ringColor);
+  g.addColorStop(1, tint);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.22, r * 0.99, 0, TAU);
+  ctx.fill();
+}
+
+/** 원판 위 장식 — 위쪽 광택 림 + 아래쪽 어두운 림 */
+function drawPlateRim(r, th) {
+  ctx.lineWidth = Math.max(1.2, r * 0.055);
+  ctx.strokeStyle = "rgba(255,255,255,.78)";
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.22, r * 0.955, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+
+  ctx.lineWidth = Math.max(1, r * 0.035);
+  ctx.strokeStyle = "rgba(120,86,50,.32)";
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.22, r * 0.99, 0, TAU);
+  ctx.stroke();
+
+  // 상단 하이라이트
+  const g = ctx.createLinearGradient(0, -r, 0, r * 0.2);
+  g.addColorStop(0, "rgba(255,255,255,.55)");
+  g.addColorStop(0.35, "rgba(255,255,255,.10)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.22, r * 0.86, Math.PI, TAU);
+  ctx.fill();
+}
+
 function drawBlock(b, alpha = 1) {
+  if (b.token === "rock") return drawRock(b, alpha);
+  if (b.token === "gold") return drawGold(b, alpha);
+
   const L = LEVELS[b.level];
   const meta = themes.levelMeta(b.level);
   const block = themes.block || {};
   const { sx, sy } = bounceScale(b);
   const r = b.r * (b.scale || 1);
+  const th = r * FX.plate;
 
-  // 바닥 그림자(월드 좌표)
+  // 바닥 그림자 — 부드러운 원형
   ctx.save();
-  ctx.globalAlpha = 0.14 * alpha;
-  ctx.fillStyle = "#5a3c1e";
+  ctx.globalAlpha = 0.30 * alpha;
+  const sh = ctx.createRadialGradient(b.x, b.y + r * 0.98, r * 0.15, b.x, b.y + r * 0.98, r * 1.25);
+  sh.addColorStop(0, "rgba(86,58,30,.55)");
+  sh.addColorStop(0.6, "rgba(86,58,30,.18)");
+  sh.addColorStop(1, "rgba(86,58,30,0)");
+  ctx.fillStyle = sh;
   ctx.beginPath();
-  ctx.ellipse(b.x, b.y + r * 0.95, r * 0.92, r * 0.3, 0, 0, TAU);
+  ctx.ellipse(b.x, b.y + r * 1.0, r * 1.2, r * 0.36, 0, 0, TAU);
   ctx.fill();
   ctx.restore();
 
@@ -689,27 +1096,19 @@ function drawBlock(b, alpha = 1) {
   ctx.translate(b.x, b.y + r * (1 - sy));
   ctx.scale(sx, sy);
 
-  // 종이 원판
   const ring = block.ring || "#fff8ec";
-  const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.15, 0, 0, r * 1.12);
-  g.addColorStop(0, "#ffffff");
-  g.addColorStop(0.55, ring);
-  g.addColorStop(1, L.tint);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
+  drawPaperPlate(r, ring, L.tint, L.tint2, th);
 
   // 그림
   if (meta.asset && meta.asset.src) {
     const s = meta.assetScale || block.assetScale || FX.assetScale;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.995, 0, TAU);
+    ctx.arc(0, -th * 0.22, r * 0.985, 0, TAU);
     ctx.clip();
     const d = r * 2 * s;
     try {
-      ctx.drawImage(meta.asset, -d / 2, -d / 2, d, d);
+      ctx.drawImage(meta.asset, -d / 2, -th * 0.22 - d / 2, d, d);
     } catch (e) { /* 이미지 로드 실패는 무시 */ }
     ctx.restore();
   } else {
@@ -719,41 +1118,136 @@ function drawBlock(b, alpha = 1) {
     fg.addColorStop(1, L.tint2);
     ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.86, 0, TAU);
+    ctx.arc(0, -th * 0.22, r * 0.84, 0, TAU);
     ctx.fill();
     const fs = Math.max(9, Math.min(r * 1.15, 30));
     ctx.font = `900 ${fs}px -apple-system, "Apple SD Gothic Neo", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = L.dark ? "rgba(255,255,255,.95)" : "rgba(48,28,0,.92)";
-    ctx.fillText(L.emoji, 0, 0);
+    ctx.fillText(L.emoji, 0, -th * 0.22);
     if (r >= 20) {
       ctx.font = `800 ${Math.max(7, r * 0.34)}px -apple-system, "Apple SD Gothic Neo", sans-serif`;
-      ctx.fillText(L.short, 0, r * 0.72);
+      ctx.fillText(L.short, 0, -th * 0.22 + r * 0.72);
     }
   }
 
-  // 종이 테두리(두 겹)
-  ctx.lineWidth = Math.max(1.2, r * 0.05);
-  ctx.strokeStyle = "rgba(255,255,255,.75)";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.985, 0, TAU);
-  ctx.stroke();
-  ctx.lineWidth = Math.max(1, r * 0.035);
-  ctx.strokeStyle = "rgba(120,86,50,.30)";
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.stroke();
+  drawPlateRim(r, th);
 
   // 합체 반짝임
   if (b.pop > 0) {
-    ctx.globalAlpha = alpha * b.pop * 0.85;
-    ctx.lineWidth = 3 * b.pop;
+    ctx.globalAlpha = alpha * b.pop * 0.9;
+    ctx.lineWidth = 3.4 * b.pop;
     ctx.strokeStyle = themes.palette.gold || "#e0a11c";
     ctx.beginPath();
-    ctx.arc(0, 0, r * (1 + 0.12 * (1 - b.pop)), 0, TAU);
+    ctx.arc(0, -th * 0.22, r * (1 + 0.14 * (1 - b.pop)), 0, TAU);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/** 🪨 세금 폭탄 — 합체 불가 돌덩이 */
+function drawRock(b, alpha = 1) {
+  const r = b.r * (b.scale || 1);
+  const th = r * 0.1;
+
+  ctx.save();
+  ctx.globalAlpha = 0.28 * alpha;
+  const sh = ctx.createRadialGradient(b.x, b.y + r, r * 0.2, b.x, b.y + r, r * 1.2);
+  sh.addColorStop(0, "rgba(50,40,30,.55)");
+  sh.addColorStop(1, "rgba(50,40,30,0)");
+  ctx.fillStyle = sh;
+  ctx.beginPath();
+  ctx.ellipse(b.x, b.y + r * 0.98, r * 1.1, r * 0.32, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(b.x, b.y);
+  ctx.rotate(0.12);
+
+  // 본체
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.12, 0, 0, r * 1.1);
+  g.addColorStop(0, "#b9b3a9");
+  g.addColorStop(0.55, "#8b857c");
+  g.addColorStop(1, "#5b564f");
+  ctx.fillStyle = "#4f4a44";
+  ctx.beginPath(); ctx.arc(0, th, r * 0.98, 0, TAU); ctx.fill();
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, -th * 0.3, r * 0.98, 0, TAU); ctx.fill();
+
+  // 면(facet)
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.55, -r * 0.35);
+  ctx.lineTo(-r * 0.1, -r * 0.62);
+  ctx.lineTo(r * 0.42, -r * 0.3);
+  ctx.stroke();
+
+  // 균열
+  ctx.strokeStyle = "rgba(45,38,32,.55)";
+  ctx.lineWidth = Math.max(1, r * 0.055);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.3, -r * 0.5);
+  ctx.lineTo(-r * 0.05, -r * 0.05);
+  ctx.lineTo(-r * 0.3, r * 0.45);
+  ctx.moveTo(-r * 0.05, -r * 0.05);
+  ctx.lineTo(r * 0.45, r * 0.1);
+  ctx.stroke();
+
+  // 경고 링
+  ctx.strokeStyle = "rgba(201,69,47,.75)";
+  ctx.lineWidth = Math.max(1.2, r * 0.07);
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.3, r * 0.86, 0, TAU);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.font = `900 ${Math.max(8, r * 0.42)}px -apple-system, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("💣", 0, -th * 0.3);
+  ctx.restore();
+}
+
+/** ✨ 황금 딱지 — 찬스 토큰(반짝임) */
+function drawGold(b, alpha = 1) {
+  const r = b.r * (b.scale || 1);
+  const t = performance.now() / 1000;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 7);
+
+  ctx.save();
+  ctx.globalAlpha = alpha * (0.35 + 0.35 * pulse);
+  ctx.shadowColor = "#ffd75e";
+  ctx.shadowBlur = 18 + 10 * pulse;
+  ctx.fillStyle = "#ffd75e";
+  ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.12, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(b.x, b.y);
+  ctx.rotate(t * 1.2);
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#fffbe6");
+  g.addColorStop(0.5, "#ffdf7a");
+  g.addColorStop(1, "#d99b16");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, TAU); ctx.fill();
+
+  // 6갈래 별
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * TAU;
+    const rr = i % 2 === 0 ? r * 0.62 : r * 0.24;
+    const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -777,12 +1271,42 @@ function drawPreviewBlock() {
   ctx.restore();
 }
 
+/** 피버 중 화면 테두리 금빛 + 상단 배지 */
+function drawFeverOverlay() {
+  const k = fever.total > 0 ? fever.left / fever.total : 0;
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+  ctx.save();
+  const g = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.32, W / 2, H * 0.45, Math.max(W, H) * 0.78);
+  g.addColorStop(0, "rgba(255,200,60,0)");
+  g.addColorStop(1, `rgba(255,176,32,${0.10 + 0.10 * pulse + 0.08 * (1 - k)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
 function render() {
   ctx.clearRect(0, 0, W, H);
+
+  // 화면 흔들림
+  let ox = 0, oy = 0;
+  if (S.shakeT > 0) {
+    const k = S.shakeT * S.shakeT;
+    const now = performance.now();
+    ox = Math.sin(now / 17) * S.shakeMag * k;
+    oy = Math.cos(now / 13) * S.shakeMag * 0.75 * k;
+  }
+
+  ctx.save();
+  ctx.translate(ox, oy);
+
   drawDangerZone();
   drawDropGuide();
   for (const b of world.bodies) drawBlock(b);
   drawPreviewBlock();
+  if (fever.active) drawFeverOverlay();
+  fx.draw(ctx);
+
+  ctx.restore();
 
   if (S.itemMode === "bomb") {
     ctx.save();
@@ -795,8 +1319,6 @@ function render() {
     ctx.fillText("터뜨릴 곳을 탭하세요", W / 2, 12);
     ctx.restore();
   }
-
-  fx.draw(ctx);
 }
 
 /* ------------------------------------------------------------
@@ -810,7 +1332,10 @@ function frame(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
 
-  if (!world.gameOver) {
+  /* 히트스톱: 짧게 시간을 멈춰 묵직한 타격감 */
+  if (S.hitstop > 0) {
+    S.hitstop = Math.max(0, S.hitstop - raw);
+  } else if (!world.gameOver) {
     acc += raw;
     let guard = 0;
     while (acc >= FIXED && guard++ < 12) {
@@ -821,8 +1346,28 @@ function frame(now) {
       acc -= FIXED;
     }
     if (S.dropCool > 0) S.dropCool = Math.max(0, S.dropCool - raw);
+    resolveGold();
   } else {
     acc = 0;
+  }
+
+  /* 피버 타이머·연출 */
+  const wasFever = fever.active;
+  fever.update(raw);
+  if (wasFever && !fever.active) endFever();
+  if (fever.active) {
+    if (elFeverBadge) elFeverBadge.textContent = `🔥 FEVER ×${FEVER.scoreMult} · ${fever.left.toFixed(1)}s`;
+    S.feverDustAcc = (S.feverDustAcc || 0) + raw;
+    while (S.feverDustAcc > 0.045) {
+      S.feverDustAcc -= 0.045;
+      fx.feverDust(rand(6, W - 6), H + 6, Math.random() < 0.5 ? "#ffd75e" : "#fff0b0");
+    }
+  }
+
+  /* 화면 흔들림 감쇠 */
+  if (S.shakeT > 0) {
+    S.shakeT = Math.max(0, S.shakeT - raw * FX.shake.decay);
+    if (S.shakeT === 0) S.shakeMag = 0;
   }
 
   fx.update(raw, W, H);
@@ -935,7 +1480,9 @@ function boot() {
 
 /* 개발/테스트용 핸들 — test/headless_test.py 와 브라우저 콘솔에서 사용 */
 window.__MERGE_GAME__ = {
-  S, LEVELS, LOGIC, world, fx, themes, ECONOMY,
+  S, LEVELS, LOGIC, world, fx, themes, ECONOMY, RANKS, FEVER, SPECIAL,
+  ranks, missions, fever, specials,
+  RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo,
   drop: (x01) => dropAt(x01),
   step: (dt) => world.step(dt, W, H),
   newGame: startOver,
@@ -944,6 +1491,12 @@ window.__MERGE_GAME__ = {
   useBomb,
   doUndo,
   doSwap,
+  spawnSpecial,
+  startFever,
+  completeMission,
+  upgradeBlock,
+  resolveGold,
+  predictLanding,
   fmtWon,
   updateHUD,
   drawNextChip,

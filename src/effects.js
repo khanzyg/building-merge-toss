@@ -2,9 +2,12 @@
    src/effects.js — 합체 연출 모음
    ------------------------------------------------------------
    · 스쿼시&스트레치 : 합체 직후 새 블록이 납작해졌다 통통 튀어오른다
-   · 색종이 컨페티    : 테마 팔레트의 색종이가 사방으로 튄다
+   · 색종이 컨페티    : 테마 팔레트의 색종이가 사방으로 크게 튄다
+   · 방사형 스타버스트: 합체 지점에서 별빛 광선이 퍼진다 (V2)
    · 금액 텍스트      : "+5만원!" 이 위로 떠오르며 사라진다
+   · 콤보 배너        : "2 COMBO!" / "GREAT!" / "FEVER!" 큰 글씨 (V2)
    · 물결 링          : 합체 지점에서 종이 링이 퍼진다
+   · 피버 금가루      : 화면 아래에서 금색 입자가 떠오른다 (V2)
    ============================================================ */
 
 import { TAU, rand } from "./util.js";
@@ -22,37 +25,63 @@ export class Effects {
   constructor({ floatRise = 52 } = {}) {
     this.particles = [];
     this.floats = [];
+    this.banners = [];
     this.ripples = [];
+    this.rays = [];
     this.floatRise = floatRise;
   }
 
   clear() {
     this.particles.length = 0;
     this.floats.length = 0;
+    this.banners.length = 0;
     this.ripples.length = 0;
+    this.rays.length = 0;
   }
 
   floatText(x, y, text, color) {
     this.floats.push({ x, y, text, color, life: 1 });
   }
 
+  /** 큰 콤보 팝업 텍스트 — 위로 살짝 떠오르며 톡 튀어나온다 */
+  banner(x, y, text, color, size = 26) {
+    this.banners.push({ x, y, text, color, size, age: 0, dur: 0.95 });
+  }
+
   /** 색종이 파티클 — 종이 조각(사각형)이 회전하며 떨어진다 */
   confetti(x, y, colors, n = 16, power = 1) {
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * TAU;
-      const sp = rand(70, 300) * power;
+      const sp = rand(90, 360) * power;
       this.particles.push({
         kind: "paper",
         x, y,
         vx: Math.cos(ang) * sp,
-        vy: Math.sin(ang) * sp - 110 * power,
+        vy: Math.sin(ang) * sp - 140 * power,
         rot: rand(0, TAU),
-        vr: rand(-9, 9),
-        w: rand(3, 7),
-        h: rand(2, 4.5),
+        vr: rand(-11, 11),
+        w: rand(4, 11),
+        h: rand(2.6, 6),
         color: colors[(Math.random() * colors.length) | 0],
         life: 1,
-        fade: rand(1.1, 1.9),
+        fade: rand(1.0, 1.8),
+      });
+    }
+  }
+
+  /** 방사형 스타버스트 — 별빛 광선이 사방으로 뻗는다 */
+  burst(x, y, color, n = 10, power = 1) {
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rand(-0.08, 0.08);
+      this.rays.push({
+        x, y,
+        ang,
+        len: rand(6, 16) * power,
+        grow: rand(120, 260) * power,
+        width: rand(1.2, 2.8) * power,
+        color,
+        life: 1,
+        fade: rand(2.4, 3.6),
       });
     }
   }
@@ -75,20 +104,38 @@ export class Effects {
     }
   }
 
-  ripple(x, y, color) {
-    this.ripples.push({ x, y, r: 8, life: 1, color });
+  /** 피버 금가루 — 아래에서 위로 떠오르는 금색 입자 */
+  feverDust(x, y, color) {
+    this.particles.push({
+      kind: "rise",
+      x, y,
+      vx: rand(-16, 16),
+      vy: rand(-120, -55),
+      r: rand(1.2, 2.8),
+      color,
+      life: 1,
+      fade: rand(0.55, 0.95),
+    });
+  }
+
+  ripple(x, y, color, power = 1) {
+    this.ripples.push({ x, y, r: 8 * power, life: 1, color, grow: 240 * power });
   }
 
   update(dt, W, H) {
     for (const p of this.particles) {
-      p.vy += (p.kind === "paper" ? 780 : 520) * dt;
+      const g = p.kind === "paper" ? 780 : p.kind === "rise" ? -30 : 520;
+      p.vy += g * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vx *= 0.985;
+      if (p.kind !== "rise") p.vx *= 0.985;
+      else p.vx += Math.sin((p.y + p.r * 40) * 0.03) * 6 * dt;
       if (p.kind === "paper") p.rot += p.vr * dt;
       p.life -= dt * p.fade;
     }
-    this.particles = this.particles.filter((p) => p.life > 0 && p.y < H + 60);
+    this.particles = this.particles.filter(
+      (p) => p.life > 0 && p.y < H + 80 && p.y > -120
+    );
 
     for (const f of this.floats) {
       f.y -= this.floatRise * dt;
@@ -96,14 +143,45 @@ export class Effects {
     }
     this.floats = this.floats.filter((f) => f.life > 0);
 
+    for (const b of this.banners) {
+      b.age += dt;
+      b.y -= 18 * dt;
+    }
+    this.banners = this.banners.filter((b) => b.age < b.dur);
+
     for (const r of this.ripples) {
-      r.r += 240 * dt;
+      r.r += r.grow * dt;
       r.life -= dt * 1.8;
     }
     this.ripples = this.ripples.filter((r) => r.life > 0);
+
+    for (const r of this.rays) {
+      r.len += r.grow * dt;
+      r.grow *= 0.90;
+      r.life -= dt * r.fade;
+    }
+    this.rays = this.rays.filter((r) => r.life > 0);
   }
 
   draw(ctx) {
+    // 방사형 스타버스트
+    for (const r of this.rays) {
+      const a = Math.max(0, Math.min(1, r.life)) * 0.85;
+      const c = Math.cos(r.ang), s = Math.sin(r.ang);
+      const x0 = r.x + c * r.len * 0.35, y0 = r.y + s * r.len * 0.35;
+      const x1 = r.x + c * r.len, y1 = r.y + s * r.len;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = r.color;
+      ctx.lineCap = "round";
+      ctx.lineWidth = r.width * Math.max(0.2, r.life);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 물결 링
     for (const r of this.ripples) {
       ctx.save();
@@ -127,7 +205,7 @@ export class Effects {
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       } else {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * p.life, 0, TAU);
+        ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life), 0, TAU);
         ctx.fill();
       }
       ctx.restore();
@@ -146,6 +224,26 @@ export class Effects {
       ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+
+    // 콤보 배너
+    for (const b of this.banners) {
+      const t = Math.min(1, b.age * 11);
+      const scale = 0.5 + 0.6 * t + 0.16 * Math.sin(t * Math.PI);
+      const a = b.age > b.dur * 0.62 ? Math.max(0, (b.dur - b.age) / (b.dur * 0.38)) : 1;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(b.x, b.y);
+      ctx.scale(scale, scale);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `900 ${b.size}px -apple-system, 'Apple SD Gothic Neo', sans-serif`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(255,250,240,.95)";
+      ctx.strokeText(b.text, 0, 0);
+      ctx.fillStyle = b.color;
+      ctx.fillText(b.text, 0, 0);
       ctx.restore();
     }
   }

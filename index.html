@@ -15,17 +15,30 @@
 
   <!-- ============ HUD ============ -->
   <header class="hud">
-    <div class="brand">
-      <div class="title">100억 건물주 만들기</div>
-      <div class="asset-label">내 자산</div>
-      <div id="asset">0원</div>
-    </div>
-    <div class="hud-right">
-      <div class="best"><span>👑 최고</span><b id="best">0원</b></div>
-      <div class="hud-btns">
-        <button class="chip-btn" id="btnTheme" title="테마 바꾸기">🎨 <span>테마</span></button>
-        <button class="chip-btn icon" id="btnSound" title="소리 켜기/끄기">🔊</button>
+    <div class="hud-top">
+      <div class="brand">
+        <div class="title">100억 건물주 만들기</div>
+        <div class="asset-label">내 자산</div>
+        <div id="asset">0원</div>
       </div>
+      <div class="hud-right">
+        <div class="best"><span>👑 최고</span><b id="best">0원</b></div>
+        <div class="hud-btns">
+          <button class="chip-btn" id="btnTheme" title="테마 바꾸기">🎨 <span>테마</span></button>
+          <button class="chip-btn icon" id="btnSound" title="소리 켜기/끄기">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 부동산 계급 게이지 -->
+    <div class="rank" id="rankCard">
+      <div class="rank-head">
+        <span class="rk-emoji" id="rankEmoji">🕳️</span>
+        <span class="rk-name" id="rankName">반지하 월세</span>
+        <span class="rk-pct" id="rankPct">0%</span>
+      </div>
+      <div class="rank-bar"><i id="rankFill"></i><span class="rank-ticks"></span></div>
+      <div class="rank-next" id="rankNext">다음 전세 입성 · 5,000만원 남음</div>
     </div>
   </header>
 
@@ -33,15 +46,22 @@
   <div class="stage" id="stage">
     <canvas id="game"></canvas>
 
+    <div class="mission-chip" id="missionChip">
+      <span class="m-ico">🎯</span>
+      <span class="m-txt" id="missionText">2콤보 달성하기</span>
+    </div>
+
     <div class="next-chip">
       <span class="cap">NEXT</span>
       <div class="face" id="nextFace">🪙</div>
       <span class="val" id="nextVal">100</span>
     </div>
 
+    <div class="fever-badge" id="feverBadge">🔥 FEVER ×2</div>
+
     <div class="hint" id="hint">
       <span class="k">빌딩을 떨어뜨려</span> 같은 것끼리 합쳐보세요<br>
-      <span class="hint-sub">100원 → 500원 → 만원 → … → 👑 강남 빌딩</span>
+      <span class="hint-sub">100원 → 500원 → 만원 → … → 👑 강남 빌딩<br>3콤보면 🔥 피버 타임!</span>
     </div>
 
     <div class="combo" id="combo"></div>
@@ -69,6 +89,9 @@
     </button>
   </div>
   <div class="foot" id="foot">페이퍼 아트 테마 · 실제 결제·광고는 일어나지 않아요</div>
+
+  <!-- 계급 승급 배너 -->
+  <div class="rank-banner" id="rankBanner">🎉 전세 입성 달성!</div>
 
 <!-- ============ 게임오버 ============ -->
 <div class="modal" id="mdOver">

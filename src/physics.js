@@ -62,6 +62,18 @@ export class PhysicsWorld {
     return b;
   }
 
+  /** 특수 토큰(돌덩이/황금 딱지) — 합체 대상이 아닌 원형 몸체.
+   *  level 을 -1 로 두어 어떤 블록과도 "같은 레벨"이 되지 않게 한다. */
+  makeToken(kind, x, y, r, vx, vy) {
+    const b = makeBody(this.levels, 0, x, y, vx, vy);
+    b.level = -1;
+    b.token = kind;          // "rock" | "gold"
+    b.r = r;
+    b.scale = 0.85;
+    this.bodies.push(b);
+    return b;
+  }
+
   bounds(W, H) {
     return { left: 2, right: W - 2, floor: H - 3 };
   }
@@ -119,8 +131,11 @@ export class PhysicsWorld {
           if (d2 < 0.0001) { dx = rand(-1, 1); dy = -0.5; d2 = dx * dx + dy * dy; }
           const d = Math.sqrt(d2);
 
-          // 같은 레벨 → 합치기 (딱 붙어 있어도 합쳐지도록 약간의 여유)
-          if (a.level === c.level && a.level < this.maxLevel) {
+          // 특수 토큰은 절대 합쳐지지 않는다(돌덩이는 폭탄으로만 제거)
+          if (a.token || c.token) {
+            if (d >= min) continue;
+          } else if (a.level === c.level && a.level < this.maxLevel) {
+            // 같은 레벨 → 합치기 (딱 붙어 있어도 합쳐지도록 약간의 여유)
             this.merge(a, c);
             continue;
           }

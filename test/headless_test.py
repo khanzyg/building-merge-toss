@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODULES = [
     "src/util.js",
     "src/config.js",
+    "src/progress.js",
     "src/physics.js",
     "src/effects.js",
     "src/audio.js",
@@ -237,7 +238,7 @@ def check(name, ok, detail=""):
 print("\n=== 0. 모듈 로드 ===")
 print("    " + " → ".join(MODULES))
 ctx = new_engine(random_value=0.0)
-check("모듈 7개가 충돌 없이 로드", not errors(ctx), str(errors(ctx))[:300])
+check(f"모듈 {len(MODULES)}개가 충돌 없이 로드", not errors(ctx), str(errors(ctx))[:300])
 
 print("\n=== 1. 초기 상태 ===")
 st = state(ctx)
@@ -467,6 +468,188 @@ for entry in manifest.get("themes", []):
             bad_png.append(f"{rel}:{e}")
     check(f"[{tid}] 10단계 에셋 파일 모두 존재", not missing, ", ".join(missing))
     check(f"[{tid}] PNG 규격(정사각·투명·512px 이하)", not bad_png, ", ".join(bad_png))
+
+# ---------------------------------------------------------------
+# V2 신규 기능
+# ---------------------------------------------------------------
+print("\n=== 12. 부동산 계급 게이지 ===")
+ctx9 = new_engine(random_value=0.0)
+ranks = json.loads(ctx9.eval("""
+  JSON.stringify([0, 49999999, 50000000, 1750000000, 5000000000, 35000000000]
+    .map(function(v){ var i = window.__MERGE_GAME__.rankInfo(v);
+      return { i: i.index, name: i.rank.name, pct: i.pct, to: i.toNext }; }))
+"""))
+print("    " + " / ".join(f'{r["name"]}({r["pct"]}%)' for r in ranks))
+check("0원 = 반지하 월세", ranks[0]["name"] == "반지하 월세" and ranks[0]["pct"] == 0, str(ranks[0]))
+check("4,999만원도 반지하 월세", ranks[1]["name"] == "반지하 월세", str(ranks[1]))
+check("5천만원 = 전세 입성 0%", ranks[2]["name"] == "전세 입성" and ranks[2]["pct"] == 0, str(ranks[2]))
+check("17.5억 = 수도권 자가 50%", ranks[3]["name"] == "수도권 자가" and abs(ranks[3]["pct"] - 50) <= 1, str(ranks[3]))
+check("300억 = 대한민국 재벌", ranks[5]["name"] == "대한민국 재벌" and ranks[5]["pct"] == 100, str(ranks[5]))
+
+ctx9.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    G.S.bodies = [];
+    G.S.asset = 500000000 + 1250000000;      // 17.5억
+    G.updateHUD();
+  })();
+""")
+check("HUD 계급 이름", ctx9.eval("document.getElementById('rankName').textContent") == "수도권 자가",
+      ctx9.eval("document.getElementById('rankName').textContent"))
+check("HUD 계급 진행률 50%", ctx9.eval("document.getElementById('rankPct').textContent") == "50%",
+      ctx9.eval("document.getElementById('rankPct').textContent"))
+check("게이지 바 폭 = 50%", ctx9.eval("document.getElementById('rankFill').style.width") == "50%",
+      ctx9.eval("document.getElementById('rankFill').style.width"))
+check("다음 계급 안내", "꼬마빌딩" in ctx9.eval("document.getElementById('rankNext').textContent"),
+      ctx9.eval("document.getElementById('rankNext').textContent"))
+
+ctx10 = new_engine(random_value=0.0)
+ctx10.eval("window.__MERGE_GAME__.S.asset = 50000000; window.__MERGE_GAME__.updateHUD();")
+banner_txt = ctx10.eval("document.getElementById('rankBanner').textContent")
+banner_on = bool(ctx10.eval("document.getElementById('rankBanner').classList.contains('show')"))
+check("계급 승급 배너 표시", banner_on and "전세 입성" in banner_txt, banner_txt)
+
+print("\n=== 13. 피버 타임 (3연쇄 → 8초 ×2) ===")
+ctx11 = new_engine(random_value=0.0)
+ctx11.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [];
+    var xs = [80, 80, 190, 190, 300, 300];
+    for (var i = 0; i < 6; i++)
+      S.bodies.push({id: 600+i, level: 0, x: xs[i], y: 620, vx:0, vy:0,
+                     r: G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false});
+  })();
+""")
+ctx11.eval("__frames(4);")
+fever_left = float(ctx11.eval("window.__MERGE_GAME__.fever.left"))
+combo = int(ctx11.eval("window.__MERGE_GAME__.S.combo"))
+check("3연쇄 콤보 달성", combo >= 3, f"combo={combo}")
+check("피버 발동(남은 7초 이상)", fever_left >= 7, f"left={fever_left:.2f}")
+check("보드에 피버 글로우 클래스", bool(ctx11.eval("document.getElementById('stage').classList.contains('fever')")))
+check("피버 배지 표시", bool(ctx11.eval("document.getElementById('feverBadge').classList.contains('show')")))
+
+before_bonus = float(ctx11.eval("window.__MERGE_GAME__.S.feverBonus"))
+ctx11.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    G.S.bodies = [
+      {id:701, level:3, x:150, y:600, vx:0, vy:0, r:G.LEVELS[3].r, scale:1, pop:0, slow:1, dead:false},
+      {id:702, level:3, x:170, y:600, vx:0, vy:0, r:G.LEVELS[3].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctx11.eval("__frames(4);")
+after_bonus = float(ctx11.eval("window.__MERGE_GAME__.S.feverBonus"))
+check("피버 중 점수 2배(5만원 합체 +90만 보너스)", after_bonus - before_bonus >= 900000,
+      f"{before_bonus:.0f} → {after_bonus:.0f}")
+check("피버 중 합체 예외 없음", not errors(ctx11), str(errors(ctx11))[:200])
+
+ctx11.eval("__frames(520);")
+check("8초 뒤 피버 종료", float(ctx11.eval("window.__MERGE_GAME__.fever.left")) == 0)
+check("피버 종료 시 글로우 해제", not bool(ctx11.eval("document.getElementById('stage').classList.contains('fever')")))
+
+print("\n=== 14. 순환 미션 ===")
+ctx12 = new_engine(random_value=0.0)
+bomb0 = int(ctx12.eval("window.__MERGE_GAME__.S.items.bomb"))
+check("첫 미션 = 2콤보", ctx12.eval("window.__MERGE_GAME__.missions.current.id") == "combo2",
+      ctx12.eval("window.__MERGE_GAME__.missions.current.id"))
+ctx12.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:601, level:0, x:100, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:602, level:0, x:110, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:603, level:0, x:280, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:604, level:0, x:290, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctx12.eval("__frames(4);")
+bomb1 = int(ctx12.eval("window.__MERGE_GAME__.S.items.bomb"))
+check("2콤보 미션 달성 → 폭탄 +1", bomb1 == bomb0 + 1, f"{bomb0} → {bomb1}")
+check("다음 미션으로 순환", ctx12.eval("window.__MERGE_GAME__.missions.current.id") == "make2",
+      ctx12.eval("window.__MERGE_GAME__.missions.current.id"))
+check("미션 칩 문구 갱신", "만원권" in ctx12.eval("document.getElementById('missionText').textContent"),
+      ctx12.eval("document.getElementById('missionText').textContent"))
+
+print("\n=== 15. 돌발 특수 블록 ===")
+ctx13 = new_engine(random_value=0.0)
+ctx13.eval("(function(){ var G=window.__MERGE_GAME__; G.S.bodies=[]; G.S.asset=0; G.S.feverBonus=0; })();")
+ctx13.eval("window.__MERGE_GAME__.spawnSpecial('rock', 200); __frames(3);")
+rock_state = json.loads(ctx13.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var b = G.S.bodies[0];
+    return JSON.stringify({ token: b && b.token, level: b && b.level, r: b && b.r, n: G.S.bodies.length }); })()
+"""))
+check("돌덩이 생성", rock_state["token"] == "rock" and rock_state["level"] == -1, str(rock_state))
+ctx13.eval("window.__MERGE_GAME__.updateHUD();")
+check("돌덩이는 자산에 포함 안 됨", ctx13.eval("document.getElementById('asset').textContent") == "0원",
+      ctx13.eval("document.getElementById('asset').textContent"))
+
+ctx13.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:901, level:0, x:200, y:640, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:902, level:-1, token:'rock', x:200, y:600, vx:0, vy:0, r:G.SPECIAL.rock.r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctx13.eval("__frames(30);")
+check("돌덩이는 일반 블록과 합체되지 않음", int(ctx13.eval("window.__MERGE_GAME__.S.bodies.length")) == 2,
+      str(ctx13.eval("window.__MERGE_GAME__.S.bodies.length")))
+ctx13.eval("(function(){ var G=window.__MERGE_GAME__; G.S.bodies=[{id:903, level:-1, token:'rock', x:200, y:640, vx:0, vy:0, r:G.SPECIAL.rock.r, scale:1, pop:0, slow:1, dead:false}]; })();")
+ctx13.eval("window.__MERGE_GAME__.useBomb(200, 640); __frames(2);")
+check("폭탄으로 돌덩이 파괴", int(ctx13.eval("window.__MERGE_GAME__.S.bodies.length")) == 0,
+      str(ctx13.eval("window.__MERGE_GAME__.S.bodies.length")))
+
+ctx14 = new_engine(random_value=0.0)
+ctx14.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [{id:801, level:2, x:200, y:640, vx:0, vy:0, r:G.LEVELS[2].r, scale:1, pop:0, slow:1, dead:false}];
+    G.spawnSpecial('gold', 200);
+  })();
+""")
+ctx14.eval("__frames(90);")
+gold_state = json.loads(ctx14.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    var golds = 0, lv = 0, n = G.S.bodies.length;
+    for (var i=0;i<G.S.bodies.length;i++){ if (G.S.bodies[i].token === 'gold') golds++; if (G.S.bodies[i].level > lv) lv = G.S.bodies[i].level; }
+    return JSON.stringify({ golds: golds, lv: lv, n: n }); })()
+"""))
+check("황금 딱지가 닿은 블록을 1단계 승급", gold_state["lv"] == 3, str(gold_state))
+check("황금 딱지는 승급 후 사라짐", gold_state["golds"] == 0, str(gold_state))
+
+sched = json.loads(ctx14.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    var s = new G.SpecialScheduler(G.SPECIAL, function(){ return 0; });
+    var out = [];
+    for (var i = 0; i < 9; i++) out.push(s.next(20000000));
+    return JSON.stringify(out); })()
+"""))
+check("1,000만원 이상 · 7드롭마다 돌덩이 예고", sched[6] == "warn", str(sched))
+check("예고 다음 드롭에 돌덩이 등장", sched[7] == "rock", str(sched))
+check("돌덩이 직후엔 돌덩이가 또 나오지 않음", sched[8] != "rock", str(sched))
+
+print("\n=== 16. 손맛 · 착지 예측 ===")
+ctx15 = new_engine(random_value=0.0)
+ctx15.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    G.S.bodies = [
+      {id:951, level:4, x:150, y:620, vx:0, vy:0, r:G.LEVELS[4].r, scale:1, pop:0, slow:1, dead:false},
+      {id:952, level:4, x:170, y:620, vx:0, vy:0, r:G.LEVELS[4].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctx15.eval("__frames(3);")
+check("금괴 합체 시 히트스톱 발생", float(ctx15.eval("window.__MERGE_GAME__.S.hitstop")) > 0,
+      f'hitstop={float(ctx15.eval("window.__MERGE_GAME__.S.hitstop")):.3f}')
+check("금괴 합체 시 화면 흔들림", float(ctx15.eval("window.__MERGE_GAME__.S.shakeT")) > 0,
+      f'shakeT={float(ctx15.eval("window.__MERGE_GAME__.S.shakeT")):.2f}')
+ctx15.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    G.S.bodies = [{id:960, level:4, x:200, y:600, vx:0, vy:0, r:G.LEVELS[4].r, scale:1, pop:0, slow:1, dead:false}]; })();
+""")
+land = float(ctx15.eval("window.__MERGE_GAME__.predictLanding(200, 40)"))
+check("착지 예측 = 블록 위 표면", abs(land - 520) < 8, f"land={land:.1f}")
+land_floor = float(ctx15.eval("window.__MERGE_GAME__.predictLanding(20, 40)"))
+check("빈 곳은 바닥으로 예측", land_floor > 600, f"land={land_floor:.1f}")
+check("V2 렌더 예외 없음", not errors(ctx15), str(errors(ctx15))[:200])
 
 # ---------------------------------------------------------------
 print("\n" + "=" * 60)
