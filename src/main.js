@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=2";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=2";
-import { PhysicsWorld } from "./physics.js?v=2";
-import { Effects, bounceScale } from "./effects.js?v=2";
-import { AudioEngine } from "./audio.js?v=2";
-import { ThemeManager } from "./theme.js?v=2";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=2";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=3";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=3";
+import { PhysicsWorld } from "./physics.js?v=3";
+import { Effects, bounceScale } from "./effects.js?v=3";
+import { AudioEngine } from "./audio.js?v=3";
+import { ThemeManager } from "./theme.js?v=3";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=3";
 
 /* ------------------------------------------------------------
    DOM
@@ -30,7 +30,6 @@ const elBest = document.getElementById("best");
 const elNextFace = document.getElementById("nextFace");
 const elNextVal = document.getElementById("nextVal");
 const elHint = document.getElementById("hint");
-const elCombo = document.getElementById("combo");
 const elFoot = document.getElementById("foot");
 
 const elRankEmoji = document.getElementById("rankEmoji");
@@ -319,9 +318,10 @@ function handleMerge(nb, lv, x, y) {
 
   /* ---- 콤보 팝업 ---- */
   if (S.combo >= 2) {
-    const label = S.combo >= 5 ? `FEVER ×${S.combo}` : S.combo >= 4 ? `AMAZING! ×${S.combo}` : S.combo >= 3 ? `GREAT! ×${S.combo}` : "2 COMBO!";
-    fx.banner(clamp(x, W * 0.3, W * 0.7), Math.max(y - nb.r - 26, H * 0.22),
-      label, themes.palette.accent || "#e2703a", 24 + Math.min(S.combo, 6) * 2);
+    const label = S.combo >= 5 ? `FEVER! ×${S.combo}` : S.combo >= 4 ? `AMAZING! ×${S.combo}` : S.combo >= 3 ? "GREAT!" : "2 COMBO!";
+    fx.banner(clamp(x, W * 0.28, W * 0.72), Math.max(y - nb.r - 22, H * 0.3),
+      label, S.combo >= 4 ? (themes.palette.gold || "#e0a11c") : (themes.palette.accent || "#e2703a"),
+      25 + Math.min(S.combo, 6) * 2);
   }
 
   /* ---- 손맛: 히트스톱 + 화면 흔들림 (금괴 이상) ---- */
@@ -335,7 +335,6 @@ function handleMerge(nb, lv, x, y) {
   sfx.merge(lv, S.combo);
   vibrate(lv >= 6 ? 26 : 12);
   flashAsset();
-  showCombo(S.combo);
   updateHUD();
 
   /* ---- 미션 ---- */
@@ -355,15 +354,6 @@ function plusText(gain, mult) {
   return mult > 1 ? `${txt} ×${mult}` : txt;
 }
 
-let comboTimer = null;
-function showCombo(n) {
-  if (!elCombo) return;
-  if (n < 2) { elCombo.classList.remove("show"); return; }
-  elCombo.textContent = n >= 5 ? `🔥 COMBO ×${n}` : `COMBO ×${n}`;
-  elCombo.classList.add("show");
-  clearTimeout(comboTimer);
-  comboTimer = setTimeout(() => elCombo.classList.remove("show"), 900);
-}
 
 /* ------------------------------------------------------------
    V2: 피버 / 계급 / 미션
@@ -433,7 +423,7 @@ function completeMission(m) {
     elMissionChip.classList.add("done");
     setTimeout(() => elMissionChip.classList.remove("done"), 700);
   }
-  fx.banner(W / 2, H * 0.26, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 26);
+  fx.banner(W / 2, H * 0.155, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 21);
   sfx.mission();
   vibrate([10, 30, 10]);
   const itemName = m.reward === "bomb" ? "폭탄" : "블록 교체";

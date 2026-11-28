@@ -256,16 +256,9 @@ body::before{
   max-width:84%;z-index:3;
 }
 .hint .k{color:var(--accent);font-weight:900;}
-.hint-sub{color:var(--muted);font-size:11px;}
+.hint-sub{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5;}
+.hint-fever{color:var(--accent);font-weight:800;margin-top:1px;}
 
-.combo{
-  position:absolute;left:50%;top:14%;transform:translate(-50%,-6px) scale(.9);
-  font-size:20px;font-weight:900;color:var(--accent);
-  text-shadow:0 2px 0 #fff, 0 3px 8px rgba(120,86,50,.35);
-  opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s cubic-bezier(.2,1.4,.4,1);
-  letter-spacing:-.02em;z-index:3;
-}
-.combo.show{opacity:1;transform:translate(-50%,0) scale(1);}
 
 /* 계급 승급 배너 */
 .rank-banner{

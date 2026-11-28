@@ -10,7 +10,7 @@
    · 피버 금가루      : 화면 아래에서 금색 입자가 떠오른다 (V2)
    ============================================================ */
 
-import { TAU, rand } from "./util.js?v=2";
+import { TAU, rand } from "./util.js?v=3";
 
 /** 합체 직후 스쿼시 정도. bt(경과 초)가 null 이면 1(변형 없음). */
 export function bounceScale(body) {
@@ -60,8 +60,8 @@ export class Effects {
         vy: Math.sin(ang) * sp - 140 * power,
         rot: rand(0, TAU),
         vr: rand(-11, 11),
-        w: rand(4, 11),
-        h: rand(2.6, 6),
+        w: rand(5.5, 13),
+        h: rand(3.2, 7.5),
         color: colors[(Math.random() * colors.length) | 0],
         life: 1,
         fade: rand(1.0, 1.8),
@@ -76,12 +76,12 @@ export class Effects {
       this.rays.push({
         x, y,
         ang,
-        len: rand(6, 16) * power,
-        grow: rand(120, 260) * power,
-        width: rand(1.2, 2.8) * power,
+        len: rand(8, 20) * power,
+        grow: rand(180, 340) * power,
+        width: rand(1.8, 3.6) * power,
         color,
         life: 1,
-        fade: rand(2.4, 3.6),
+        fade: rand(1.5, 2.3),
       });
     }
   }
