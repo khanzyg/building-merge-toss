@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=5";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=5";
-import { PhysicsWorld } from "./physics.js?v=5";
-import { Effects, bounceScale } from "./effects.js?v=5";
-import { AudioEngine } from "./audio.js?v=5";
-import { ThemeManager } from "./theme.js?v=5";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=5";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=6";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=6";
+import { PhysicsWorld } from "./physics.js?v=6";
+import { Effects, bounceScale } from "./effects.js?v=6";
+import { AudioEngine } from "./audio.js?v=6";
+import { ThemeManager } from "./theme.js?v=6";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=6";
 
 /* ------------------------------------------------------------
    DOM
@@ -293,7 +293,8 @@ function handleMerge(nb, lv, x, y) {
   S.merges += 1;
 
   /* 피버: 콤보 3연쇄 → 8초간 점수 2배 */
-  if (fever.check(S.combo)) startFever();
+  const feverJustStarted = fever.check(S.combo);
+  if (feverJustStarted) startFever();
 
   /* 피버 중에는 이번 합체의 "가치 상승분"을 한 번 더 준다(=2배) */
   const gain = lv >= 1
@@ -317,9 +318,9 @@ function handleMerge(nb, lv, x, y) {
   if (lv >= 4) fx.dust(x, y, themes.palette.kraft || "#c9a578", 8 + lv);
 
   /* ---- 콤보 팝업 ---- */
-  if (S.combo >= 2) {
+  if (S.combo >= 2 && !feverJustStarted) {
     const label = S.combo >= 5 ? `FEVER! ×${S.combo}` : S.combo >= 4 ? `AMAZING! ×${S.combo}` : S.combo >= 3 ? "GREAT!" : "2 COMBO!";
-    fx.banner(clamp(x, W * 0.28, W * 0.72), Math.max(y - nb.r - 22, H * 0.3),
+    bigBanner(clamp(x, W * 0.28, W * 0.72), Math.max(y - nb.r - 22, H * 0.3),
       label, S.combo >= 4 ? (themes.palette.gold || "#e0a11c") : (themes.palette.accent || "#e2703a"),
       25 + Math.min(S.combo, 6) * 2);
   }
@@ -349,6 +350,16 @@ function handleMerge(nb, lv, x, y) {
   return meta;
 }
 
+/* 큰 배너가 겹치지 않게 — 0.3초 안에 또 뜨면 위로 밀어 올린다 */
+let lastBannerAt = 0;
+let bannerLane = 0;
+function bigBanner(x, y, text, color, size) {
+  const now = performance.now();
+  bannerLane = now - lastBannerAt < 320 ? Math.min(bannerLane + 1, 2) : 0;
+  lastBannerAt = now;
+  fx.banner(x, y - bannerLane * (size + 12), text, color, size);
+}
+
 function plusText(gain, mult) {
   const txt = "+" + fmtWon(Math.max(0, gain));
   return mult > 1 ? `${txt} ×${mult}` : txt;
@@ -365,7 +376,7 @@ function startFever() {
   }
   if (stage && stage.classList) stage.classList.add("fever");
   if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.add("show");
-  fx.banner(W / 2, H * 0.36, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 34);
+  bigBanner(W / 2, H * 0.26, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 32);
   fx.burst(W / 2, H * 0.42, "#ffd75e", 18, 1.6);
   sfx.fever();
   vibrate([18, 50, 18, 50, 30]);
@@ -401,7 +412,7 @@ function showRankBanner(info) {
     clearTimeout(rankBannerTimer);
     rankBannerTimer = setTimeout(() => el.classList.remove("show"), 2400);
   }
-  fx.banner(W / 2, H * 0.3, `${info.rank.emoji} ${info.rank.name}!`, themes.palette.gold || "#e0a11c", 30);
+  bigBanner(W / 2, H * 0.3, `${info.rank.emoji} ${info.rank.name}!`, themes.palette.gold || "#e0a11c", 30);
   fx.confetti(W / 2, H * 0.32, themes.fxColors, 40, 1.5);
   sfx.rankUp();
   vibrate([12, 40, 12, 40, 24]);
@@ -423,7 +434,7 @@ function completeMission(m) {
     elMissionChip.classList.add("done");
     setTimeout(() => elMissionChip.classList.remove("done"), 700);
   }
-  fx.banner(W / 2, 68, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 17);
+  bigBanner(W / 2, 68, "🎯 미션 클리어!", themes.palette.accent || "#e2703a", 17);
   sfx.mission();
   vibrate([10, 30, 10]);
   const itemName = m.reward === "bomb" ? "폭탄" : "블록 교체";
