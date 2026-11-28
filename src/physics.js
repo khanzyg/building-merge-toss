@@ -7,7 +7,7 @@
    → 점수·이펙트·사운드는 main.js(=게임)가 처리한다.
    ============================================================ */
 
-import { clamp, rand } from "./util.js?v=9";
+import { clamp, rand } from "./util.js?v=10";
 
 let bodyIdSeed = 1;
 
