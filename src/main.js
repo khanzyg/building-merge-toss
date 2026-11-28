@@ -147,12 +147,16 @@ function takeNext() {
 function drawNextChip() {
   const meta = themes.levelMeta(S.next);
   if (meta.asset && elNextFace.style) {
+    // ⚠️ style.background(shorthand) 를 쓰지 말 것 — background-size/position 까지 초기화된다
     elNextFace.style.backgroundImage = `url("${meta.asset.src}")`;
+    elNextFace.style.backgroundSize = "190%";
+    elNextFace.style.backgroundPosition = "center";
     elNextFace.textContent = "";
   } else {
     const L = LEVELS[S.next];
-    elNextFace.style.backgroundImage = "";
-    elNextFace.style.background = `linear-gradient(160deg, ${L.tint}, ${L.tint2})`;
+    elNextFace.style.backgroundImage = `linear-gradient(160deg, ${L.tint}, ${L.tint2})`;
+    elNextFace.style.backgroundSize = "auto";
+    elNextFace.style.backgroundPosition = "center";
     elNextFace.textContent = LEVELS[S.next].emoji;
   }
   elNextVal.textContent = meta.label;
