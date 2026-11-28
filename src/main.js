@@ -903,6 +903,15 @@ document.addEventListener("visibilitychange", () => { last = performance.now(); 
 /* ------------------------------------------------------------
    시작
    ------------------------------------------------------------ */
+/* 런타임 에러 수집 — 화면 배포 후 “에러 0” 확인/원격 디버깅용 (window.__GAME_ERRORS__) */
+window.__GAME_ERRORS__ = [];
+window.addEventListener("error", (e) => {
+  try { window.__GAME_ERRORS__.push(String((e && e.message) || e)); } catch (err) {}
+});
+window.addEventListener("unhandledrejection", (e) => {
+  try { window.__GAME_ERRORS__.push("promise: " + String((e && e.reason) || e)); } catch (err) {}
+});
+
 function boot() {
   loadBest();
   resize();
