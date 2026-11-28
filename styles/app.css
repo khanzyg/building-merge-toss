@@ -142,10 +142,10 @@ body::before{
   border:8px solid var(--kraft);
   /* 건축 도면: 30px 마이너 그리드 + 150px 메이저 그리드 (따뜻한 크라프트 위) */
   background:
-    repeating-linear-gradient(0deg, rgba(88,122,158,.085) 0 1px, transparent 1px 30px),
-    repeating-linear-gradient(90deg, rgba(88,122,158,.085) 0 1px, transparent 1px 30px),
-    repeating-linear-gradient(0deg, rgba(88,122,158,.16) 0 1px, transparent 1px 150px),
-    repeating-linear-gradient(90deg, rgba(88,122,158,.16) 0 1px, transparent 1px 150px),
+    repeating-linear-gradient(0deg, rgba(88,122,158,.11) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(90deg, rgba(88,122,158,.11) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(0deg, rgba(88,122,158,.20) 0 1px, transparent 1px 150px),
+    repeating-linear-gradient(90deg, rgba(88,122,158,.20) 0 1px, transparent 1px 150px),
     radial-gradient(82% 46% at 50% -4%, rgba(255,255,255,.42), transparent 70%),
     radial-gradient(120% 80% at 50% 112%, rgba(120,86,50,.18), transparent 62%),
     linear-gradient(180deg, var(--stage-1), var(--stage-2));

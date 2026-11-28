@@ -14,8 +14,9 @@
 | 배포 | **https://khanzyg.github.io/building-merge-toss/** (GitHub Pages, `main` / root) |
 | 스택 | **HTML + CSS + 순수 ES Module. 빌드 없음. 의존성 0. CDN 0.** |
 | 실행 | `python3 -m http.server 8080` → `http://localhost:8080` |
-| 테스트 | `python3 test/headless_test.py` → `54/54 통과` |
-| 화풍 | 페이퍼 아트(종이접기) — 10단계 종이 메달 PNG + 크라프트 보드 |
+| 테스트 | `python3 test/headless_test.py` → `90/90 통과` |
+| 화풍 | 페이퍼 아트(종이접기) — 10단계 종이 메달 PNG + 건축 도면 보드 |
+| V2 시스템 | 부동산 계급 게이지 · 순환 미션 · 피버 타임 · 세금 폭탄/황금 딱지 · 히트스톱/셰이크 |
 | 수익화 | 모의 결제/광고 (앱인토스 SDK 교체 지점 2곳: `src/main.js` `requestPurchase` / `requestRewardedAd`) |
 | 저장 | 최고 기록만 `localStorage["buildingMergeToss.v2"]` |
 
@@ -27,6 +28,7 @@
 그림·색 → themes/<id>/theme.json (+ PNG 10장)
 연출    → src/effects.js
 소리    → src/audio.js
+규칙    → src/progress.js  (계급·미션·피버·특수블록)
 화면    → index.html + styles/app.css + src/main.js
 ```
 
@@ -57,14 +59,15 @@ index.html ── styles/app.css
      └── src/main.js
            ├── src/config.js      (밸런스 상수만)
            ├── src/util.js        (clamp·fmtWon·roundRect·loadImage·fetchJSON)
+           ├── src/progress.js    (순수 규칙: 계급·미션·피버·특수블록 스케줄)
            ├── src/physics.js     (순수 계산: DOM 모름)
-           ├── src/effects.js     (파티클·스쿼시·금액 텍스트)
+           ├── src/effects.js     (파티클·스쿼시·배너·금액 텍스트)
            ├── src/audio.js       (WebAudio 합성)
            └── src/theme.js       (theme.json 로드 → CSS 변수 + 이미지)
 ```
 
 의존성 방향은 **한 방향**입니다. `config/util` 은 아무것도 import 하지 않고,
-`physics` 는 `util` 만, `main` 이 전부를 조립합니다. 순환 import 없음.
+`progress` 는 `util`+`config` 만, `physics` 는 `util` 만, `main` 이 전부를 조립합니다. 순환 import 없음.
 
 ### 2-1. `src/config.js` — 밸런스의 단일 출처
 
@@ -74,9 +77,13 @@ index.html ── styles/app.css
 | `MAXLV` | `LEVELS.length - 1` (=9) |
 | `START_LV` | 새 블록 드롭 분포(레벨 인덱스 배열). 기본 `[0,0,0,0,1,1,1,2]` = 100원 50% / 500원 37.5% / 만원 12.5% |
 | `LOGIC` | 중력·반발·마찰·반복수·서브스텝·위험선 등 물리 상수 |
+| `RANKS` | 부동산 계급 `{min, name, short, emoji, color}` — 자산 `>= min` 이면 그 계급 (6단계) |
+| `FEVER` | `{comboTrigger:3, duration:8, scoreMult:2}` — 콤보 3연쇄 → 8초 점수 2배 |
+| `MISSIONS` | 순환 미션 `{id, text, kind:'combo'|'make'|'fever'|'merges', target, reward:'bomb'|'swap'}` |
+| `SPECIAL` | 돌발 블록 밸런스 — `rock`(자산 1,000만↑, 7드롭마다, 확률 .5, r27) / `gold`(5만↑, 9드롭마다, 확률 .4, r19) |
 | `THEME` | `default:"paper-craft"`, `base:"themes"`, `manifest:"themes/index.json"`, `storageKey` |
 | `ECONOMY` | 상품 ID/가격. `mock:true` 면 결제·광고를 호출하지 않음 |
-| `FX` | 콤보 판정 시간, 금액 텍스트 상승 속도, 컨페티 수, `assetScale` |
+| `FX` | 콤보 판정 시간, 금액 텍스트 상승 속도, 컨페티 수, `assetScale`, `shake`(레벨별 흔들림), `hitstop`(45~60ms), `plate`(종이 두께) |
 
 > ⚠️ `LOGIC` 을 바꾸면 물리 테스트(연속 드롭·게임오버·머지)가 깨질 수 있습니다. 바꿀 땐 테스트부터 돌리세요.
 
@@ -89,6 +96,7 @@ const world = new PhysicsWorld({
   onMerge: (newBody, level, x, y) => { /* 점수·연출·사운드는 게임이 처리 */ },
 });
 world.make(level, x, y, vx, vy);   // 블록 추가
+world.makeToken(kind, x, y, r, vx, vy); // 특수 토큰('rock'|'gold') — level -1, 합체 불가
 world.step(dt, W, H);              // 1스텝. 게임오버 확정 시 true 반환
 world.bodies;                      // 현재 블록 배열
 ```
@@ -96,6 +104,19 @@ world.bodies;                      // 현재 블록 배열
 - 물리 모델: 원형 강체, 고정 타임스텝 1/120 + 서브스텝 3 + 반복 솔버 6회, 위치 보정 + 임펄스.
 - `merge()` 는 `onMerge` 만 호출하고 **점수/사운드/DOM 을 건드리지 않습니다.**
   → 이 파일만 복사해 서버 시뮬레이션·밸런스 봇을 돌릴 수 있습니다(브라우저 없이).
+- `token` 이 붙은 몸체는 어떤 블록과도 합체되지 않습니다(돌덩이는 폭탄으로만 제거, 황금 딱지 소모는 `main.js` 가 처리).
+
+### 2-2-1. `src/progress.js` — 규칙(순수 계산)
+
+| export | 역할 |
+|---|---|
+| `rankInfo(asset)` | `{index, rank, next, progress, pct, toNext}` — 계급 게이지 계산 |
+| `RankTracker` | `update(asset)` → `{info, up, from}` 로 승급 감지 |
+| `MissionCycle` | `onMerge({level, combo})` / `onFever()` → 완료된 미션 또는 null, `label` |
+| `FeverState` | `check(combo)` 로 발동, `update(dt)`, `active`, `mult`, `left` |
+| `SpecialScheduler` | 드롭마다 `next(asset)` → `null`/`"warn"`/`"rock"`/`"gold"` |
+
+DOM·캔버스·사운드를 모르므로 헤드리스 테스트(12~15번 섹션)가 그대로 검증합니다.
 
 ### 2-3. `src/main.js` — 게임
 
@@ -103,9 +124,15 @@ world.bodies;                      // 현재 블록 배열
 |---|---|
 | `boot()` | 저장값 로드 → 리사이즈 → 큐 채우기 → 루프 시작 → 테마 비동기 로드 |
 | `frame(now)` | rAF 루프. `world.step()` → 이펙트 갱신 → `render()` |
-| `dropAt(x01)` | 스냅샷 저장 후 드롭, 다음 블록으로 |
-| `handleMerge(nb, lv, x, y)` | **콤보 판정 + 금액 텍스트 + 컨페티 + 사운드 + 승리 체크** |
-| `drawBlock(b)` | 종이 원판 + 테마 PNG(원형 클립) + 스쿼시&스트레치 |
+| `dropAt(x01)` | 스냅샷 저장 후 드롭, 다음 블록으로 (+특수 블록 판정) |
+| `handleMerge(nb, lv, x, y)` | **콤보 · 피버 · 히트스톱 · 셰이크 · 금액 텍스트 · 컨페티 · 사운드 · 미션 · 승리** |
+| `startFever()` / `endFever()` | 8초 피버 시작/종료(보드 글로우·배지·금가루) |
+| `updateRank()` / `showRankBanner()` | 계급 게이지 갱신 + 승급 배너·사운드 |
+| `completeMission(m)` | 미션 보상(폭탄/블록 교체 +1) 지급 후 다음 미션 |
+| `spawnSpecial(kind, x)` | 돌덩이/황금 딱지 토큰 낙하 |
+| `resolveGold()` | 황금 딱지가 닿은 첫 블록을 1단계 승급 후 제거 |
+| `predictLanding(cx, r)` | 착지 예측 y — 조준선 아래 착지 링 표시용 |
+| `drawBlock(b)` | 종이 원판 두께 + 광택 림 + 그림자 + 테마 PNG(원형 클립) + 스쿼시 |
 | `buildThemeList()` | 테마 모달 DOM 생성 |
 | `requestPurchase()` / `requestRewardedAd()` | **★ 앱인토스 연동 지점** |
 | `window.__MERGE_GAME__` | 개발/테스트 핸들 (`S`, `world`, `drop`, `step`, `newGame`, `fmtWon` …) |
@@ -117,7 +144,26 @@ const G = window.__MERGE_GAME__;
 G.S.bodies = [];                          // 보드 비우기
 G.S.bodies.push(G.world.make(9, 180, 600, 0, 0));  // 강남 빌딩 소환
 G.S.asset = G.S.bodies.reduce((s,b)=>s+G.LEVELS[b.level].value,0); G.updateHUD();
+G.startFever();                           // 피버 강제 발동
+G.spawnSpecial('rock', 180);              // 세금 폭탄 낙하
+G.spawnSpecial('gold', 180);              // 황금 딱지 낙하
+G.S.asset = 500000000; G.updateHUD();     // 계급 승급 배너 확인
 ```
+
+### 2-4. V2 시스템 — 어디를 만지면 되는가
+
+| 시스템 | 동작 | 튜닝 위치 |
+|---|---|---|
+| **부동산 계급** | 자산에 따라 6단계(반지하 월세 → 대한민국 재벌). HUD 게이지·진행률·다음 계급까지 남은 금액. 승급 시 상단 배너 + 아르페지오 | `config.RANKS` (임계값·이름·색) |
+| **순환 미션** | 보드 좌상단 칩. `combo`/`make`(레벨 n 만들기)/`fever`/`merges` 4종을 순서대로. 달성 시 폭탄 또는 블록 교체 +1 | `config.MISSIONS` (문구·목표·보상) |
+| **피버 타임** | 3연쇄 콤보 → 8초. 보드 테두리 금빛 글로우 + 금가루 + 상단 배지. 머지 가치 상승분을 한 번 더 지급(=점수 2배) | `config.FEVER` |
+| **세금 폭탄(돌덩이)** | 자산 1,000만원↑ · 7드롭마다 확률 50% · 1드롭 전 예고. 합체 불가, 💣 폭탄으로만 제거 | `config.SPECIAL.rock` |
+| **황금 딱지** | 자산 5만원↑ · 9드롭마다 확률 40%. 떨어져 닿은 첫 일반 블록을 1단계 승급 후 소멸 | `config.SPECIAL.gold` |
+| **손맛** | 금괴(lv4) 이상 합체 시 화면 흔들림 + 45~60ms 히트스톱, 레벨 높을수록 강함 | `config.FX.shake` / `config.FX.hitstop` |
+| **사운드 단계** | 코인(lv0~1)=맑은 금속 핑 · 지폐/금괴(lv2~4)=찰진 스냅 · 건물(lv5~9)=서브베이스 쿵+화음 | `src/audio.js` `_coinSound`/`_snapSound`/`_thudSound` |
+
+> ⚠️ **피버 점수는 `S.feverBonus` 에 따로 쌓입니다.** 보드 자산(`recomputeAsset()`)이 `보드 합계 + feverBonus` 이므로,
+> 피버 중 머지를 되돌리거나 새 게임을 시작할 때 `feverBonus` 도 같이 초기화해야 합니다(스냅샷에도 포함됨).
 
 ---
 
@@ -299,21 +345,25 @@ function requestRewardedAd(unitId) {
 
 ## 5. 다음에 하면 좋은 것 (로드맵 제안)
 
-1. **유료 테마 2~3종** (`neon-night`, `halloween-2026` …) — §3-5 절차 그대로
-2. **일일 보상/출석** — `localStorage` 에 날짜만 저장하면 충분
-3. **랭킹** — 앱인토스 리더보드 연동(콘솔 항목)
-4. **BGM** — `src/audio.js` 에 짧은 루프 1개(합성 or 20KB 이내 ogg) 추가
-5. **접근성** — `prefers-reduced-motion` 이면 컨페티/스쿼시 끄기
-6. **밸런스 봇** — `src/physics.js` 만 Node 없이 quickjs 로 돌려 “무작위 플레이 1000판” 자동 시뮬
+1. ~~부동산 계급 게이지 · 순환 미션 · 피버 타임 · 특수 블록~~ → **V2 에서 구현됨**
+2. **유료 테마 2~3종** (`neon-night`, `halloween-2026` …) — §3-5 절차 그대로
+3. **일일 보상/출석** — `localStorage` 에 날짜만 저장하면 충분
+4. **랭킹** — 앱인토스 리더보드 연동(콘솔 항목)
+5. **BGM** — `src/audio.js` 에 짧은 루프 1개(합성 or 20KB 이내 ogg) 추가
+6. **접근성** — `prefers-reduced-motion` 이면 컨페티/셰이크/피버 필터 끄기
+7. **밸런스 봇** — `physics.js` + `progress.js` 만 quickjs 로 돌려 “무작위 플레이 1000판” 자동 시뮬
 
 ## 6. 알려진 한계
 
 - `file://` 로 직접 열면 ES Module CORS 로 동작하지 않습니다(정적 서버 필요). 의도된 트레이드오프입니다.
+- **배포 후 최대 10분 캐시**(GitHub Pages `cache-control: max-age=600`) — 새 버전이 바로 안 보이면 새로고침하거나 기다리세요.
 - 테마 목록은 `themes/index.json` 을 읽습니다. **폴더만 만들고 index.json 을 안 고치면 목록에 안 나옵니다**
   (폴더 스캔은 브라우저에서 불가능).
 - `assetScale` 이 1.25 를 넘으면 메달 테두리가 잘려 보입니다.
 - 오디오는 첫 터치 이후에만 재생됩니다(모바일 자동재생 정책) — `sfx.unlock()` 이 처리.
 - 저장은 최고 기록만. 진행 중 보드는 저장하지 않습니다.
+- 돌덩이는 폭탄으로만 치울 수 있어, 폭탄이 0개일 때 돌덩이가 위험선을 막으면 답답할 수 있습니다 — 그래서 등장을
+  “자산 1,000만원↑ · 7드롭마다 · 확률 50%” 로 묶어 두었습니다. 답답하면 `config.SPECIAL.rock` 을 낮추세요.
 
 ---
 

@@ -10,8 +10,8 @@
    밸런스 값은 전부 src/config.js 에서 온다(RANKS / MISSIONS / FEVER / SPECIAL).
    ============================================================ */
 
-import { clamp } from "./util.js";
-import { RANKS, MISSIONS, FEVER, SPECIAL } from "./config.js";
+import { clamp } from "./util.js?v=2";
+import { RANKS, MISSIONS, FEVER, SPECIAL } from "./config.js?v=2";
 
 /** 자산(원) → 계급 정보. 마지막 계급은 progress=1. */
 export function rankInfo(asset) {
