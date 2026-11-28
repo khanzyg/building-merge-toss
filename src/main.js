@@ -11,13 +11,13 @@
             착지 예측 링 · 도면 그리드 보드
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=4";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=4";
-import { PhysicsWorld } from "./physics.js?v=4";
-import { Effects, bounceScale } from "./effects.js?v=4";
-import { AudioEngine } from "./audio.js?v=4";
-import { ThemeManager } from "./theme.js?v=4";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=4";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=5";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=5";
+import { PhysicsWorld } from "./physics.js?v=5";
+import { Effects, bounceScale } from "./effects.js?v=5";
+import { AudioEngine } from "./audio.js?v=5";
+import { ThemeManager } from "./theme.js?v=5";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=5";
 
 /* ------------------------------------------------------------
    DOM
@@ -1140,9 +1140,21 @@ function drawBlock(b, alpha = 1) {
 function drawRock(b, alpha = 1) {
   const r = b.r * (b.scale || 1);
   const th = r * 0.1;
+  const t = performance.now() / 1000;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+
+  // 붉은 경고 기운
+  ctx.save();
+  ctx.globalAlpha = alpha * (0.14 + 0.16 * pulse);
+  const halo = ctx.createRadialGradient(b.x, b.y, r * 0.7, b.x, b.y, r * 1.45);
+  halo.addColorStop(0, "rgba(201,69,47,.9)");
+  halo.addColorStop(1, "rgba(201,69,47,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.45, 0, TAU); ctx.fill();
+  ctx.restore();
 
   ctx.save();
-  ctx.globalAlpha = 0.28 * alpha;
+  ctx.globalAlpha = 0.3 * alpha;
   const sh = ctx.createRadialGradient(b.x, b.y + r, r * 0.2, b.x, b.y + r, r * 1.2);
   sh.addColorStop(0, "rgba(50,40,30,.55)");
   sh.addColorStop(1, "rgba(50,40,30,0)");
@@ -1155,50 +1167,61 @@ function drawRock(b, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(b.x, b.y);
-  ctx.rotate(0.12);
+  ctx.rotate(0.1);
+
+  // 아래 두께
+  ctx.fillStyle = "#4a453f";
+  ctx.beginPath(); ctx.arc(0, th, r * 0.99, 0, TAU); ctx.fill();
 
   // 본체
-  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.12, 0, 0, r * 1.1);
-  g.addColorStop(0, "#b9b3a9");
-  g.addColorStop(0.55, "#8b857c");
-  g.addColorStop(1, "#5b564f");
-  ctx.fillStyle = "#4f4a44";
-  ctx.beginPath(); ctx.arc(0, th, r * 0.98, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(-r * 0.32, -r * 0.4, r * 0.1, 0, 0, r * 1.12);
+  g.addColorStop(0, "#ded8ce");
+  g.addColorStop(0.45, "#a8a199");
+  g.addColorStop(0.82, "#7d766e");
+  g.addColorStop(1, "#5c564f");
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(0, -th * 0.3, r * 0.98, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -th * 0.3, r * 0.99, 0, TAU); ctx.fill();
 
   // 면(facet)
-  ctx.strokeStyle = "rgba(255,255,255,.22)";
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = "rgba(255,255,255,.30)";
+  ctx.lineWidth = Math.max(1.2, r * 0.05);
   ctx.beginPath();
-  ctx.moveTo(-r * 0.55, -r * 0.35);
-  ctx.lineTo(-r * 0.1, -r * 0.62);
-  ctx.lineTo(r * 0.42, -r * 0.3);
+  ctx.moveTo(-r * 0.62, -r * 0.22);
+  ctx.lineTo(-r * 0.12, -r * 0.66);
+  ctx.lineTo(r * 0.46, -r * 0.3);
   ctx.stroke();
 
   // 균열
-  ctx.strokeStyle = "rgba(45,38,32,.55)";
-  ctx.lineWidth = Math.max(1, r * 0.055);
+  ctx.strokeStyle = "rgba(48,40,34,.62)";
+  ctx.lineWidth = Math.max(1.2, r * 0.06);
+  ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(-r * 0.3, -r * 0.5);
-  ctx.lineTo(-r * 0.05, -r * 0.05);
-  ctx.lineTo(-r * 0.3, r * 0.45);
-  ctx.moveTo(-r * 0.05, -r * 0.05);
-  ctx.lineTo(r * 0.45, r * 0.1);
+  ctx.moveTo(-r * 0.34, -r * 0.56);
+  ctx.lineTo(-r * 0.08, -r * 0.06);
+  ctx.lineTo(-r * 0.36, r * 0.44);
+  ctx.moveTo(-r * 0.08, -r * 0.06);
+  ctx.lineTo(r * 0.5, r * 0.08);
+  ctx.moveTo(-r * 0.08, -r * 0.06);
+  ctx.lineTo(-r * 0.02, -r * 0.5);
   ctx.stroke();
 
-  // 경고 링
-  ctx.strokeStyle = "rgba(201,69,47,.75)";
-  ctx.lineWidth = Math.max(1.2, r * 0.07);
+  // 붉은 경고 링
+  ctx.strokeStyle = `rgba(201,69,47,${0.65 + 0.3 * pulse})`;
+  ctx.lineWidth = Math.max(1.6, r * 0.085);
   ctx.beginPath();
-  ctx.arc(0, -th * 0.3, r * 0.86, 0, TAU);
+  ctx.arc(0, -th * 0.3, r * 0.9, 0, TAU);
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(255,255,255,.75)";
-  ctx.font = `900 ${Math.max(8, r * 0.42)}px -apple-system, sans-serif`;
+  // 상단 하이라이트
+  ctx.fillStyle = "rgba(255,255,255,.22)";
+  ctx.beginPath();
+  ctx.arc(0, -th * 0.3, r * 0.86, Math.PI * 1.05, Math.PI * 1.55);
+  ctx.fill();
+
+  ctx.font = `900 ${Math.max(10, r * 0.62)}px -apple-system, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("💣", 0, -th * 0.3);
+  ctx.fillText("💣", 0, -th * 0.3 + r * 0.02);
   ctx.restore();
 }
 

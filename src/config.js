@@ -87,14 +87,14 @@ export const SPECIAL = {
     everyDrops: 7,        // 최소 7회 드롭마다 등장 후보
     chance: 0.5,          // 후보일 때 실제 등장 확률
     warnDrops: 1,         // 등장 1드롭 전 예고
-    r: 27,
+    r: 30,
   },
   /** ✨ 황금 딱지: 닿은 첫 일반 블록을 1단계 승급 후 사라짐 */
   gold: {
     minAsset: 50000,      // 5만원 이상부터
     everyDrops: 9,
     chance: 0.4,
-    r: 19,
+    r: 21,
     upgrade: 1,
   },
 };
