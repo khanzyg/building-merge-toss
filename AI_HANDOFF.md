@@ -45,8 +45,18 @@ pip install quickjs pillow
 python3 test/headless_test.py
 
 # 배포: main 브랜치에 push 하면 GitHub Pages 가 그대로 서빙 (빌드 단계 없음)
+python3 tools/bump_version.py          # ★ 캐시 무효화(?v=) 값 +1 — 배포 전에 항상
+python3 test/headless_test.py
 git add -A && git commit -m "feat: ..." && git push origin main
+
+# 배포 확인 (30~60초 뒤 built)
+gh api repos/khanzyg/building-merge-toss/pages/builds/latest --jq .status
 ```
+
+> ⚠️ **GitHub Pages 는 `cache-control: max-age=600`** 입니다. 그래서 index.html 이 부르는
+> `styles/app.css?v=` · `src/main.js?v=` 와 모듈끼리 import 하는 `?v=` 를 **배포할 때마다**
+> `tools/bump_version.py` 로 올립니다(한 번에 15곳). HTML 자체는 10분 캐시되므로,
+> 방금 배포한 화면을 바로 확인하려면 `…/?v=아무숫자` 처럼 쿼리를 붙여 여세요.
 
 배포 확인: `https://khanzyg.github.io/building-merge-toss/` 접속 → 블록 그림이 뜨고 콘솔 에러 0.
 
@@ -356,7 +366,8 @@ function requestRewardedAd(unitId) {
 ## 6. 알려진 한계
 
 - `file://` 로 직접 열면 ES Module CORS 로 동작하지 않습니다(정적 서버 필요). 의도된 트레이드오프입니다.
-- **배포 후 최대 10분 캐시**(GitHub Pages `cache-control: max-age=600`) — 새 버전이 바로 안 보이면 새로고침하거나 기다리세요.
+- **배포 후 캐시**: GitHub Pages 가 `max-age=600` 이라 HTML 은 최대 10분 늦게 갱신될 수 있고,
+  CSS/JS 는 `?v=` 값을 올려야 즉시 바뀝니다(§1 의 `tools/bump_version.py`).
 - 테마 목록은 `themes/index.json` 을 읽습니다. **폴더만 만들고 index.json 을 안 고치면 목록에 안 나옵니다**
   (폴더 스캔은 브라우저에서 불가능).
 - `assetScale` 이 1.25 를 넘으면 메달 테두리가 잘려 보입니다.

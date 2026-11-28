@@ -11,8 +11,9 @@
 
 1. **빌드 도구 없음.** 번들러·`package.json`·CDN·외부 폰트를 추가하지 마세요.
    파일을 저장하고 새로고침하면 바로 반영되는 상태를 유지합니다.
-2. **순수 ES Module.** `index.html` 은 `<script type="module" src="src/main.js">` 만 로드합니다.
-   모듈은 `import ... from "./x.js"` 상대 경로만 사용합니다(절대경로·npm 패키지 금지).
+2. **순수 ES Module.** `index.html` 은 `<script type="module" src="src/main.js?v=N">` 만 로드합니다.
+   모듈은 `import ... from "./x.js?v=N"` 상대 경로만 사용합니다(절대경로·npm 패키지 금지).
+   `?v=N` 은 GitHub Pages 캐시(max-age 600) 무효화용 — 지우지 말고 `python3 tools/bump_version.py` 로 올립니다.
 3. **모듈 경계 유지.** `src/physics.js` 는 DOM·Canvas·사운드를 몰라야 합니다(순수 계산).
    `src/theme.js` 는 게임 규칙을, `src/main.js` 는 밸런스 상수를 몰라도 되게 유지합니다.
 4. **밸런스는 `src/config.js` 에서만.** 단계 크기·점수·드롭 확률·물리 상수를 다른 파일에 흩지 마세요.
@@ -44,6 +45,7 @@ python3 test/headless_test.py      # 기대: 모든 테스트 통과 ✅
 ## 3. 커밋 규칙
 
 - 메시지는 `feat:`, `fix:`, `balance:`, `theme:`, `docs:`, `test:` 접두어 + 한국어 한 줄.
+- **배포 전 `python3 tools/bump_version.py`** 로 `?v=` 를 올리고(캐시 무효화), 테스트를 통과시킵니다.
 - 커밋 전 `python3 test/headless_test.py` 를 돌리고, UI 를 건드렸으면 Pages 에서 실제 화면을 확인합니다.
 - `themes/` 에 PNG 를 추가하면 1장 **≤ 60KB** 를 지키세요(모바일 로딩).
 
