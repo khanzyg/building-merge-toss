@@ -14,13 +14,14 @@
             지폐·동전 파티클 · 남은 5초 심박수 경고 · 철거 폭탄(🧨)
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=12";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=12";
-import { PhysicsWorld } from "./physics.js?v=12";
-import { Effects, bounceScale } from "./effects.js?v=12";
-import { AudioEngine } from "./audio.js?v=12";
-import { ThemeManager } from "./theme.js?v=12";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=12";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=13";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=13";
+import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=13";
+import { PhysicsWorld } from "./physics.js?v=13";
+import { Effects, bounceScale } from "./effects.js?v=13";
+import { AudioEngine } from "./audio.js?v=13";
+import { ThemeManager } from "./theme.js?v=13";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=13";
 
 /* ------------------------------------------------------------
    DOM
@@ -52,6 +53,7 @@ const elTimeLeft = document.getElementById("timeLeft");
 const elTimeFill = document.getElementById("timeFill");
 const elTimeFoot = document.getElementById("timeFoot");
 const elQuickAd = document.getElementById("btnQuickAd");
+const elStdFlag = document.getElementById("stdFlag");
 
 const mdOver = document.getElementById("mdOver");
 const mdShop = document.getElementById("mdShop");
@@ -59,12 +61,20 @@ const mdWin = document.getElementById("mdWin");
 const mdTheme = document.getElementById("mdTheme");
 const mdTimeUp = document.getElementById("mdTimeUp");
 const mdAd = document.getElementById("mdAd");
+const mdDaily = document.getElementById("mdDaily");
+const mdRank = document.getElementById("mdRank");
 
 let W = 360, H = 600, DPR = 1;
 
 /* ------------------------------------------------------------
    상태
    ------------------------------------------------------------ */
+/** 판마다 새로 지급되는 무료 아이템(미션 보상 포함) — 저장하지 않는다 */
+const DEFAULT_RUN_ITEMS = { bomb: 1, time: 1, undo: 1, swap: 1 };
+/** 구매·보상으로 쌓이는 영구 재고 — 판이 끝나도 남는다(저장 대상) */
+const EMPTY_STOCK = { bomb: 0, time: 0, undo: 0, swap: 0 };
+const ITEM_KINDS = ["bomb", "time", "undo", "swap"];
+
 const S = {
   queue: [],
   current: 0,
@@ -72,7 +82,8 @@ const S = {
   asset: 0,
   best: 0,
   itemMode: null,                                  // 'bomb' | null
-  items: { bomb: 1, time: 1, undo: 1, swap: 1 },
+  runItems: Object.assign({}, DEFAULT_RUN_ITEMS),  // 이번 판 무료분(+미션 보상) — 판마다 리셋
+  purchased: Object.assign({}, EMPTY_STOCK),       // 영구 재고(990원 시간팩·일일 보상) — 보존
   snapshot: null,
   dropCool: 0,
   won: false,
@@ -82,6 +93,10 @@ const S = {
   lastMergeAt: -99,
   soundOn: true,
   lastDrop: 0,
+  /* --- V3-1 계측/랭킹 --- */
+  run: null,            // 이번 판 정보 {id, index, ab, limit, stockTime, ads, rescue, firstDrop …}
+  runSeq: 0,            // 판 번호(세션 안에서 1부터)
+  sessionStart: 0,
   /* --- V2 --- */
   feverBonus: 0,        // 피버 동안 추가로 번 자산(보드 합계와 별도)
   drops: 0,             // 총 드롭 수(특수 블록 스케줄용)
@@ -105,6 +120,13 @@ const world = new PhysicsWorld({
   onMerge: handleMerge,
 });
 Object.defineProperties(S, {
+  /* S.items 는 "무료분 + 영구 재고" 합계를 보여주는 읽기 뷰다(기존 코드·테스트 호환).
+     실제 차감/지급은 spendItem()·addRunItem()·addPurchasedItem() 로만 한다. */
+  items: {
+    enumerable: true,
+    get: () => combinedItems(),
+    set: (v) => { S.runItems = Object.assign({}, DEFAULT_RUN_ITEMS, v || {}); },
+  },
   bodies: {
     enumerable: true,
     get: () => world.bodies,
@@ -130,6 +152,24 @@ const fever = new FeverState(FEVER);
 const specials = new SpecialScheduler(SPECIAL);
 const timeAtk = new TimeAttack(TIME_ATTACK);
 
+/* ------------------------------------------------------------
+   V3-1: A/B 배정 · 계측 · 일일 보상 · 표준 랭킹(목업)
+   ------------------------------------------------------------ */
+function safeStorage() {
+  try { if (typeof localStorage !== "undefined" && localStorage) return localStorage; } catch (e) {}
+  return null;
+}
+function currentSearch() {
+  try { return (typeof location !== "undefined" && location && location.search) || ""; } catch (e) { return ""; }
+}
+
+const ab = new AbTest({ storage: safeStorage(), search: currentSearch() });
+const analytics = new Telemetry({ storage: safeStorage(), context: { ab: ab.group } });
+const daily = new DailyReward({ reward: ECONOMY.daily || { time: 1 } });
+const board = new LocalLeaderboard({ storage: safeStorage() });
+/** 광고 요청 중 이중 탭 잠금 — 판당 상한은 S.run.ads 가 센다 */
+const adGate = { busy: false };
+
 const themes = new ThemeManager({
   onChange: (theme) => {
     try {
@@ -143,21 +183,181 @@ const themes = new ThemeManager({
 });
 
 /* ------------------------------------------------------------
-   저장(최고 기록)
-   ------------------------------------------------------------ */
-function saveBest() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ best: S.best })); } catch (e) {}
-}
-function loadBest() {
+   저장 — 최고 기록 + 영구 재고(구매 시간권) + 일일 보상 상태
+   ------------------------------------------------------------
+   ★ localStorage 키는 규칙대로 buildingMergeToss.v3 유지.
+     {best} → {best, purchased, daily} 확장은 기존 값이 없을 때 기본값으로 읽는다.
+   ★ 구매·사용·재시작을 모두 이 두 함수(saveState/loadState)로 모아 두면,
+     나중에 앱인토스 사용자 식별키 저장소로 옮길 때 여기만 갈아끼우면 된다. */
+function saveState() {
   try {
-    /* V3 키 → 없으면 V2 키에서 최고 기록을 이어받는다 */
+    const payload = {
+      best: S.best,
+      purchased: Object.assign({}, S.purchased),
+      daily: daily.export(),
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORE_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+function loadState() {
+  try {
     for (const key of [STORE_KEY, STORE_KEY_LEGACY]) {
       const raw = localStorage.getItem(key);
       if (!raw) continue;
       const o = JSON.parse(raw);
-      if (o && typeof o.best === "number" && o.best > S.best) S.best = o.best;
+      if (!o) continue;
+      if (typeof o.best === "number" && o.best > S.best) S.best = o.best;
+      if (key !== STORE_KEY) continue;            // v2 키는 최고 기록만 이어받는다
+      if (o.purchased && typeof o.purchased === "object") {
+        for (const k of ITEM_KINDS) {
+          const n = Number(o.purchased[k]);
+          if (isFinite(n) && n > 0) S.purchased[k] = Math.min(99, Math.floor(n));
+        }
+      }
+      if (o.daily) daily.hydrate(o.daily);
     }
   } catch (e) {}
+}
+
+/* ------------------------------------------------------------
+   아이템 재고 — 판별 무료분(runItems) / 영구 재고(purchased) 분리
+   ------------------------------------------------------------ */
+function runItemCount(kind) { return (S.runItems && S.runItems[kind]) || 0; }
+function stockItemCount(kind) { return (S.purchased && S.purchased[kind]) || 0; }
+/** 화면·테스트에 보이는 보유 합계 */
+function itemCount(kind) { return Math.min(99, runItemCount(kind) + stockItemCount(kind)); }
+function combinedItems() {
+  const out = {};
+  for (let i = 0; i < ITEM_KINDS.length; i++) out[ITEM_KINDS[i]] = itemCount(ITEM_KINDS[i]);
+  return out;
+}
+/** 판 안에서만 쓰는 무료분·미션 보상 지급 */
+function addRunItem(kind, n) {
+  if (ITEM_KINDS.indexOf(kind) < 0) return 0;
+  S.runItems[kind] = Math.max(0, Math.min(9, runItemCount(kind) + (Number(n) || 0)));
+  refreshItemBadges();
+  return S.runItems[kind];
+}
+/** 영구 재고 적립(990원 시간팩·일일 보상) — 즉시 저장 */
+function addPurchasedItem(kind, n) {
+  if (ITEM_KINDS.indexOf(kind) < 0) return 0;
+  S.purchased[kind] = Math.max(0, Math.min(99, stockItemCount(kind) + (Number(n) || 0)));
+  saveState();
+  refreshItemBadges();
+  return S.purchased[kind];
+}
+/** 무료분 → 영구 재고 순서로 "정확하게 1개"만 차감. 차감한 풀 이름 또는 null */
+function spendItem(kind) {
+  if (ITEM_KINDS.indexOf(kind) < 0) return null;
+  if (runItemCount(kind) > 0) {
+    S.runItems[kind] -= 1;
+    refreshItemBadges();
+    return "free";
+  }
+  if (stockItemCount(kind) > 0) {
+    S.purchased[kind] -= 1;
+    saveState();
+    refreshItemBadges();
+    return "purchased";
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------
+   판(run) 상태 — 표준 랭킹 자격 · 계측
+   ------------------------------------------------------------ */
+/** 새 판 시작. 인덱스·계측 game_start / second_game_start 기록 */
+function newRun() {
+  S.runSeq = (S.runSeq || 0) + 1;
+  const run = {
+    id: analytics.session + "-g" + S.runSeq,
+    index: S.runSeq,
+    ab: ab.group,
+    limit: ab.sec,
+    startedAt: Date.now(),
+    stockTime: 0,       // 영구 재고 시간권 사용 횟수(표준 랭킹 제외 사유)
+    ads: 0,             // 보상형 광고 시청 횟수(판당 상한 ECONOMY.adPerRun)
+    rescue: 0,          // 위험선 구제·부활 횟수
+    firstDrop: false,
+    firstMerge: false,
+    milestone100m: false,
+    ended: false,
+    endReason: null,
+    won: false,
+  };
+  S.run = run;
+  S.runItems = Object.assign({}, DEFAULT_RUN_ITEMS);
+  adGate.busy = false;
+  analytics.record("game_start", { game: run.index, limit: run.limit, ab: run.ab });
+  if (run.index >= 2 && !S.secondLogged) {
+    S.secondLogged = true;
+    analytics.record("second_game_start", { game: run.index, ms: Date.now() - (S.sessionStart || Date.now()) });
+  }
+  return run;
+}
+
+/** 표준 랭킹 제외 사유(없으면 "") — 무료분 아이템·구간 보너스는 허용 */
+function standardReason(run) {
+  const r = run || S.run;
+  if (!r) return "";
+  if (r.stockTime > 0) return "영구 재고 시간권 사용";
+  if (r.ads > 0) return "광고 사용";
+  if (r.rescue > 0) return "긴급 구제 사용";
+  return "";
+}
+function isStandardRun(run) { return standardReason(run) === ""; }
+
+/** HUD·결과 모달의 표준 랭킹 표시를 현재 판에 맞춘다 */
+function updateStandardFlag() {
+  const ok = isStandardRun();
+  const full = ok ? "🏆 표준 랭킹 도전 중 · 무료 아이템만 사용" : "🏆 표준 랭킹 제외 — " + standardReason();
+  if (elStdFlag) {
+    if (elStdFlag.textContent !== full) elStdFlag.textContent = full;
+    if (elStdFlag.classList) elStdFlag.classList.toggle("out", !ok);
+  }
+  const short = ok ? "제출 가능" : "제외 — " + standardReason();
+  const ids = ["timeStd", "overStd", "winStd"];
+  for (let i = 0; i < ids.length; i++) {
+    const el = document.getElementById(ids[i]);
+    if (el && el.textContent !== short) el.textContent = short;
+  }
+}
+
+/** 판 종료 1회 기록(시간 종료/위험선/승리) + 표준판 로컬 랭킹 제출 */
+function finishRun(reason) {
+  const run = S.run;
+  if (!run || run.ended) return null;
+  run.ended = true;
+  run.endReason = reason;
+  if (reason === "win") run.won = true;
+  S.asset = recomputeAsset();
+  if (S.asset > S.best) { S.best = S.asset; saveState(); }
+  const standard = isStandardRun(run);
+  analytics.record("game_end", {
+    game: run.index, reason: reason, asset: S.asset, best: S.best,
+    durationMs: Date.now() - run.startedAt, standard: standard,
+    stockTime: run.stockTime, ads: run.ads, rescue: run.rescue,
+    merges: S.merges, drops: S.drops, won: run.won,
+  });
+  let place = 0;
+  if (standard) {
+    const info = rankInfo(S.asset);
+    const res = board.submit({ asset: S.asset, rank: info.rank.name, runId: run.id, ab: run.ab, at: Date.now(), reason: reason });
+    if (res && res.ok) place = res.place;
+  }
+  updateStandardFlag();
+  buildRankList();
+  return { standard: standard, place: place };
+}
+
+/* 1억(100,000,000원) 첫 돌파 — 계측만 */
+function checkMilestone() {
+  if (!S.run || S.run.milestone100m) return;
+  if (S.asset >= 100000000) {
+    S.run.milestone100m = true;
+    analytics.record("milestone_100m", { game: S.run.index, ms: Date.now() - S.run.startedAt });
+  }
 }
 
 /* ------------------------------------------------------------
@@ -246,6 +446,10 @@ function dropAt(nx) {
   const x0 = clamp(nx * W, 18, W - 18);
   S.drops += 1;
   S.lastDrop = performance.now();
+  if (S.run && !S.run.firstDrop) {
+    S.run.firstDrop = true;
+    analytics.record("first_drop", { game: S.run.index, ms: Date.now() - S.run.startedAt });
+  }
 
   // 돌발 특수 블록 판정 (예고 → 등장)
   const ev = specials.next(S.asset);
@@ -321,6 +525,10 @@ function handleMerge(nb, lv, x, y) {
   else S.combo = 1;
   S.lastMergeAt = now;
   S.merges += 1;
+  if (S.run && !S.run.firstMerge) {
+    S.run.firstMerge = true;
+    analytics.record("first_merge", { game: S.run.index, level: lv, ms: Date.now() - S.run.startedAt });
+  }
 
   /* 피버: 합체마다 게이지가 차오르고 100% 면 5초간 수익 2배 */
   const feverJustStarted = fever.addMerge(S.combo);
@@ -382,6 +590,7 @@ function handleMerge(nb, lv, x, y) {
   if (lv === MAXLV && !S.won) {
     S.won = true;
     sfx.win();
+    finishRun("win");
     setTimeout(showWin, 520);
   }
   return meta;
@@ -491,7 +700,7 @@ function renderTime() {
       : left <= TIME_ATTACK.rushAt ? "광고로 +20초"
       : "+15초 보너스 노려요";
   }
-  if (elQuickAd && elQuickAd.classList) elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen());
+  if (elQuickAd && elQuickAd.classList) elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen() && canWatchAd());
 }
 
 /** 피버 게이지 표시 */
@@ -554,12 +763,14 @@ function endByTime() {
   S.timeUp = true;
   world.gameOver = true;
   S.asset = recomputeAsset();
-  if (S.asset > S.best) { S.best = S.asset; saveBest(); }
+  if (S.asset > S.best) { S.best = S.asset; saveState(); }
   updateHUD();
   renderTime();
   sfx.timeUp();
   vibrate([30, 60, 30, 60, 40]);
   const info = rankInfo(S.asset);
+  const lead = document.getElementById("timeUpLead");
+  if (lead) lead.textContent = runLimitSec() + "초가 끝났어요.";
   const ta = document.getElementById("timeAsset");
   if (ta) ta.textContent = fmtWon(S.asset);
   const tc = document.getElementById("timeCount");
@@ -567,30 +778,39 @@ function endByTime() {
   const tr = document.getElementById("timeRank");
   if (tr) tr.textContent = `${info.rank.emoji} ${info.rank.name}`;
   const cnt = document.getElementById("timeUpCnt");
-  if (cnt) cnt.textContent = S.items.time;
-  toast("⏰ 시간 종료! 광고로 20초 더 달릴 수 있어요");
+  if (cnt) cnt.textContent = itemCount("time");
+  const fin = finishRun("time");
+  updateStandardFlag();
+  refreshAdUI();
+  if (fin && fin.standard && fin.place) toast("⏰ 시간 종료! 표준 랭킹 " + fin.place + "위 기록 🏆");
+  else if (fin && fin.standard) toast("⏰ 시간 종료! 표준 랭킹에 기록했어요 🏆");
+  else toast("⏰ 시간 종료! 광고로 20초 더 달릴 수 있어요");
   setTimeout(() => openModal(mdTimeUp), 320);
 }
 
-/** 시간 연장 아이템(⏱️ +15초) 사용 */
+/** 시간 연장 아이템(⏱️ +15초) 사용 — 무료분 먼저, 없으면 영구 재고에서 1개 */
 function useTimeItem() {
   sfx.unlock();
-  if (S.items.time <= 0) {
+  const pool = spendItem("time");
+  if (!pool) {
     openShop("time");
     toast("시간 연장 아이템이 없어요 — 광고로 20초 받을 수 있어요");
     return false;
   }
-  S.items.time -= 1;
-  refreshItemBadges();
+  /* 영구 재고(990원 시간팩·일일 보상)를 쓴 판은 표준 랭킹에서 제외한다 */
+  if (pool === "purchased" && S.run) {
+    S.run.stockTime += 1;
+    updateStandardFlag();
+  }
   const cnt = document.getElementById("timeUpCnt");
-  if (cnt) cnt.textContent = S.items.time;
+  if (cnt) cnt.textContent = itemCount("time");
   extendTime(TIME_ATTACK.itemSec);
   return true;
 }
 
 /** 모달이 떠 있는 동안은 시간이 흐르지 않는다 */
 function modalOpen() {
-  const list = [mdOver, mdShop, mdWin, mdTheme, mdTimeUp, mdAd];
+  const list = [mdOver, mdShop, mdWin, mdTheme, mdTimeUp, mdAd, mdDaily, mdRank];
   for (const m of list) if (m && m.classList && m.classList.contains("show")) return true;
   return false;
 }
@@ -623,8 +843,8 @@ function completeMission(m) {
 }
 
 function grantItem(kind, n = 1) {
-  S.items[kind] = Math.min(9, (S.items[kind] || 0) + n);
-  refreshItemBadges();
+  /* 미션 보상은 그 판에서만 쓰는 무료분에 들어간다(영구 재고 아님) */
+  addRunItem(kind, n);
 }
 
 /* ------------------------------------------------------------
@@ -643,6 +863,7 @@ function upgradeBlock(b) {
   if (nl === MAXLV && !S.won) {
     S.won = true;
     sfx.win();
+    finishRun("win");
     setTimeout(showWin, 520);
   }
 }
@@ -678,7 +899,7 @@ function resolveGold() {
 function updateHUD() {
   const txt = fmtWon(S.asset);
   elAsset.textContent = txt;
-  if (S.asset > S.best) { S.best = S.asset; saveBest(); }
+  if (S.asset > S.best) { S.best = S.asset; saveState(); }
   elBest.textContent = fmtWon(S.best);
 
   let top = 0;
@@ -692,6 +913,8 @@ function updateHUD() {
   awardTimeBonuses();
   renderTime();
   renderFever();
+  checkMilestone();
+  updateStandardFlag();
 }
 
 function flashAsset() {
@@ -710,7 +933,7 @@ function refreshItemBadges() {
     swap: ["cntSwap", "btnSwap"],
   };
   for (const k in map) {
-    const cnt = S.items[k];
+    const cnt = itemCount(k);
     const el = document.getElementById(map[k][0]);
     const btn = document.getElementById(map[k][1]);
     if (el) el.textContent = cnt;
@@ -721,13 +944,13 @@ function refreshItemBadges() {
 }
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms) {
   const t = document.getElementById("toast");
   if (!t) return;
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms || 1900);
 }
 
 let hintHidden = false;
@@ -809,20 +1032,20 @@ function itemPress(kind) {
     return;
   }
   if (kind === "bomb") {
-    if (S.items.bomb <= 0) { openShop("bomb"); return; }
+    if (itemCount("bomb") <= 0) { openShop("bomb"); return; }
     S.itemMode = S.itemMode === "bomb" ? null : "bomb";
     refreshItemBadges();
     if (S.itemMode === "bomb") toast("터뜨릴 곳을 탭하세요 🧨");
     return;
   }
   if (kind === "undo") {
-    if (S.items.undo <= 0) { openShop("undo"); return; }
-    if (doUndo()) { S.items.undo -= 1; refreshItemBadges(); }
+    if (itemCount("undo") <= 0) { openShop("undo"); return; }
+    if (doUndo()) { spendItem("undo"); refreshItemBadges(); }
     return;
   }
   if (kind === "swap") {
-    if (S.items.swap <= 0) { openShop("swap"); return; }
-    S.items.swap -= 1;
+    if (itemCount("swap") <= 0) { openShop("swap"); return; }
+    spendItem("swap");
     doSwap();
     refreshItemBadges();
   }
@@ -839,6 +1062,12 @@ function itemPress(kind) {
              https://developers-apps-in-toss.toss.im/guide/monetization/in-app-ad
    상품 ID 는 src/config.js 의 ECONOMY 에 있다.
    ------------------------------------------------------------ */
+/** 콘솔이 없는 환경(quickjs 테스트 등)에서도 안전한 경고 */
+function warnLog() {
+  if (typeof console === "undefined" || !console || typeof console.warn !== "function") return;
+  try { console.warn.apply(console, arguments); } catch (e) {}
+}
+
 /* 모의 모드에서는 즉시 { ok:true } 를 돌려주고(동기),
    실 SDK 로 바꾸면 Promise 를 돌려주도록 만든다. 아래 settle() 이 둘 다 처리한다. */
 function requestPurchase(productId, priceLabel) {
@@ -849,7 +1078,7 @@ function requestPurchase(productId, priceLabel) {
        options: { productId, processProductGrant: (p) => { grant(); return true; } },
      }).then(() => ({ ok: true }));
   */
-  console.warn("[TOSS-IAP] 실결제 미연동:", productId, priceLabel);
+  warnLog("[TOSS-IAP] 실결제 미연동:", productId, priceLabel);
   return { ok: false, reason: "not_configured" };
 }
 
@@ -860,7 +1089,7 @@ function requestRewardedAd(unitId) {
      return GoogleAdMob.loadFullScreenAd({ adGroupId: unitId })
        .show().then(() => ({ ok: true }));
   */
-  console.warn("[TOSS-IAA] 실광고 미연동:", unitId);
+  warnLog("[TOSS-IAA] 실광고 미연동:", unitId);
   return { ok: false, reason: "not_configured" };
 }
 
@@ -875,19 +1104,71 @@ function settle(result, onOk, onFail) {
   }
 }
 
+/** 이번 판에 남은 광고 횟수(모든 진입점 합산) */
+function adRemaining() {
+  const cap = Math.max(0, Number(ECONOMY.adPerRun) || 0);
+  return Math.max(0, cap - ((S.run && S.run.ads) || 0));
+}
+function canWatchAd() { return adRemaining() > 0; }
+
+/** 광고 버튼·안내 문구를 현재 남은 횟수에 맞춘다 */
+function refreshAdUI() {
+  const left = adRemaining();
+  const ids = ["btnTimeUpAd", "btnQuickAd", "btnShopAd", "btnRevive"];
+  for (let i = 0; i < ids.length; i++) {
+    const el = document.getElementById(ids[i]);
+    if (!el) continue;
+    if (el.classList) el.classList.toggle("off", left <= 0);
+    if ("disabled" in el) el.disabled = left <= 0;
+  }
+  const note = left <= 0 ? "이번 판 광고는 이미 사용했어요 (한 판 1회)" : "";
+  const notes = ["timeUpAdNote", "overAdNote", "shopAdNote"];
+  for (let i = 0; i < notes.length; i++) {
+    const el = document.getElementById(notes[i]);
+    if (el && el.textContent !== note) el.textContent = note;
+  }
+  if (elQuickAd && elQuickAd.classList) {
+    elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen() && left > 0);
+  }
+}
+
 /** 리워드 광고 1회 시청 → 보상 지급.
+ *  · 한 판 모든 진입점(긴급·시간연장·상점·부활) 합산 1회 상한(ECONOMY.adPerRun).
+ *  · 요청 중 이중 탭거부(adGate.busy), 미준비·중도 취소는 보상·횟수 차감 없음.
+ *  · 완료 통지가 중복으로 와도 grantOnce 가 1회만 지급한다.
  *  · 실제 앱인토스: requestRewardedAd(unit) 이 Promise 를 돌려주면 그대로 동작한다.
  *  · 웹/모의 모드(ECONOMY.mock): 짧은 모의 광고 오버레이를 보여준 뒤 지급한다. */
 function watchRewardedAd(unit, onGrant) {
   sfx.unlock();
+  if (adGate.busy) { toast("광고 처리 중이에요. 잠시만 기다려 주세요"); return false; }
+  if (!canWatchAd()) { toast("광고는 한 판에 " + (ECONOMY.adPerRun || 1) + "번만 볼 수 있어요"); refreshAdUI(); return false; }
+
+  adGate.busy = true;
+  refreshAdUI();
+  let granted = false;
+  const grantOnce = () => {
+    if (granted) return;                   // 중복 완료 통지 방어
+    granted = true;
+    adGate.busy = false;
+    if (S.run) S.run.ads += 1;            // 보상이 실제로 지급된 시점에만 횟수를 센다
+    try { if (onGrant) onGrant(); } catch (e) { /* 보상 지급 실패가 게임을 멈추지 않게 */ }
+    updateStandardFlag();
+    refreshAdUI();
+  };
+
   settle(
     requestRewardedAd(unit),
     () => {
-      if (ECONOMY.mock) showMockAd(onGrant);
-      else onGrant();
+      if (ECONOMY.mock) showMockAd(grantOnce);
+      else grantOnce();
     },
-    () => toast("광고를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요")
+    () => {
+      adGate.busy = false;
+      refreshAdUI();
+      toast("광고를 불러오지 못했어요. 횟수는 그대로예요. 잠시 뒤 다시 시도해 주세요");
+    }
   );
+  return true;
 }
 
 /** 웹 테스트용 모의 광고 — 3·2·1 카운트 뒤 보상 지급 */
@@ -944,14 +1225,30 @@ function openShop(kind) {
     ? `📺 광고 보고 +${ECONOMY.timeAd.sec}초 받기`
     : `📺 광고 보고 ${ECONOMY.rewardedAd.amount}개 받기`;
   if (pay) {
-    const amount = kind === "time" ? ECONOMY.timePack.amount : ECONOMY.itemPack.amount;
-    pay.textContent = `💳 ${ECONOMY.itemPack.price}원에 ${amount}개 충전`;
+    const pack = kind === "time" ? ECONOMY.timePack : ECONOMY.itemPack;
+    pay.textContent = kind === "time"
+      ? `💳 ${pack.price}원에 시간권 ${pack.amount}개 충전`
+      : `💳 ${pack.price}원에 ${pack.amount}개 충전`;
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = "모의";
     pay.appendChild(tag);
   }
+  renderShopOwned(kind);
+  refreshAdUI();
   openModal(mdShop);
+}
+
+/** 상점 보유 현황 — 무료분과 영구 재고를 구분해서 보여준다 */
+function renderShopOwned(kind) {
+  const el = document.getElementById("shopOwned");
+  if (!el) return;
+  const k = kind || shopTarget;
+  if (k === "time") {
+    el.textContent = `보유 시간권 — 이번 판 무료 ${runItemCount("time")}개 + 구매·보상 재고 ${stockItemCount("time")}개 = ${itemCount("time")}개`;
+  } else {
+    el.textContent = `보유 — 이번 판 무료 ${runItemCount(k)}개 + 구매 재고 ${stockItemCount(k)}개 = ${itemCount(k)}개`;
+  }
 }
 
 function startOver() {
@@ -959,7 +1256,7 @@ function startOver() {
   fx.clear();
   fever.reset();
   endFever();
-  timeAtk.reset();
+  timeAtk.reset(ab.sec);              // A/B 군(60초/90초)으로 카운트다운 시작
   ranks.reset(0);
   missions.reset();
   specials.reset();
@@ -976,16 +1273,18 @@ function startOver() {
   S.hitstop = 0;
   S.shakeT = 0;
   S.rockIncoming = false;
-  S.items = { bomb: 1, time: 1, undo: 1, swap: 1 };
   S.timeUp = false;
   S.urgent = false;
   S.heartT = 0;
   S.punch = 0;
   lastTimeText = null;
   if (stage && stage.classList) stage.classList.remove("urgent");
+  newRun();                          // 판별 무료분 리셋 + 계측 game_start
   refillQueue();
   takeNext();
   updateHUD();
+  updateStandardFlag();
+  refreshAdUI();
   closeModal(mdOver);
   closeModal(mdWin);
   closeModal(mdShop);
@@ -993,16 +1292,37 @@ function startOver() {
   closeModal(mdAd);
 }
 
+/** 이번 판 제한시간(초) — A/B 군 */
+function runLimitSec() {
+  if (S.run && S.run.limit) return S.run.limit;
+  return ab.sec || TIME_ATTACK.start;
+}
+
+/** A/B 군에 맞춰 화면 문구를 맞춘다(힌트·시간종료 안내) */
+function applyGroupCopy() {
+  const sec = runLimitSec();
+  const hintSub = document.getElementById("hintSub");
+  if (hintSub) hintSub.textContent = `${sec}초 안에 100억! 1억·5억·10억 돌파마다 +15초`;
+  const lead = document.getElementById("timeUpLead");
+  if (lead) lead.textContent = `${sec}초가 끝났어요.`;
+  const tag = document.getElementById("abTag");
+  if (tag) tag.textContent = `⏱ ${sec}초 군 · A/B 시험`;
+}
+
 function endGame() {
   world.gameOver = true;
   S.timeUp = false;
   S.asset = recomputeAsset();
-  if (S.asset > S.best) { S.best = S.asset; saveBest(); }
+  if (S.asset > S.best) { S.best = S.asset; saveState(); }
   updateHUD();
   sfx.over();
   vibrate([20, 60, 20]);
   const oa = document.getElementById("overAsset");
   if (oa) oa.textContent = fmtWon(S.asset);
+  const fin = finishRun("line");
+  updateStandardFlag();
+  refreshAdUI();
+  if (fin && fin.standard && fin.place) toast("🏆 표준 랭킹 " + fin.place + "위에 기록!", 2400);
   setTimeout(() => openModal(mdOver), 260);
 }
 
@@ -1012,8 +1332,11 @@ function rescue() {
   world.bodies = world.bodies.filter((b) => !kill.has(b.id));
   world.overTimer = 0;
   world.gameOver = false;
+  if (S.run) S.run.rescue += 1;          // 표준 랭킹 제외 사유
   S.asset = recomputeAsset();
   updateHUD();
+  updateStandardFlag();
+  refreshAdUI();
   closeModal(mdOver);
   toast("긴급 구제 완료! 이어서 하세요");
 }
@@ -1046,7 +1369,92 @@ function showWin() {
   const wb = document.getElementById("winBest");
   if (wa) wa.textContent = fmtWon(S.asset);
   if (wb) wb.textContent = fmtWon(S.best);
+  updateStandardFlag();
   openModal(mdWin);
+}
+
+/* ------------------------------------------------------------
+   V3-1: 일일 보상 (하루 1회·한국시간 기준) · 표준 랭킹 목업 목록
+   ------------------------------------------------------------ */
+function renderDaily() {
+  const st = daily.status();
+  const sub = document.getElementById("dailySub");
+  if (sub) sub.textContent = st.canClaim
+    ? "하루 한 번, 시간 연장 아이템을 받아요. 받은 시간권은 판이 끝나도 남아요. (모의 보상 · 실제 결제 없음)"
+    : "오늘 보상은 이미 받았어요. 내일 또 만나요! (모의 보상 · 실제 결제 없음)";
+  const streak = document.getElementById("dailyStreak");
+  if (streak) streak.textContent = st.streak + "일";
+  const reward = document.getElementById("dailyReward");
+  if (reward) reward.textContent = "⏱️ 시간 연장 아이템 ×" + ((ECONOMY.daily && ECONOMY.daily.time) || 1);
+  const btn = document.getElementById("btnDailyClaim");
+  if (btn) {
+    btn.textContent = st.canClaim ? "🎁 오늘 보상 받기" : "✅ 오늘은 이미 받았어요";
+    if ("disabled" in btn) btn.disabled = !st.canClaim;
+    if (btn.classList) btn.classList.toggle("off", !st.canClaim);
+  }
+  const dot = document.getElementById("dailyDot");
+  if (dot && dot.classList) dot.classList.toggle("show", st.canClaim);
+  return st;
+}
+
+/** 오늘의 출석 보상 수령 — 성공 시 영구 재고에 시간권 +N */
+function claimDaily(nowMs) {
+  const res = daily.claim(nowMs);
+  if (!res.ok) {
+    toast("오늘 보상은 이미 받았어요. 내일 또 만나요!");
+    renderDaily();
+    return false;
+  }
+  const n = (res.reward && res.reward.time) || 0;
+  if (n > 0) addPurchasedItem("time", n);
+  saveState();
+  sfx.bonus();
+  vibrate([12, 30, 12]);
+  toast(`🎁 출석 보상! 시간권 +${n}개 (영구 재고) · ${res.streak}일 연속`);
+  bigBanner(W / 2, H * 0.3, "🎁 출석 보상!", themes.palette.gold || "#e0a11c", 26);
+  renderDaily();
+  renderShopOwned(shopTarget);
+  return true;
+}
+
+/** 표준 랭킹(목업) 목록 렌더 — finishRun 에서도 불린다 */
+function buildRankList() {
+  const list = document.getElementById("rankList");
+  const rows = board.list();
+  if (list) {
+    list.textContent = "";
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "lb-empty";
+      empty.textContent = "아직 기록이 없어요. 무료 아이템만 쓴 첫 판을 남겨 보세요!";
+      list.appendChild(empty);
+    } else {
+      for (let i = 0; i < rows.length; i++) {
+        const e = rows[i];
+        const row = document.createElement("div");
+        row.className = "lb-row" + (i === 0 ? " top" : "");
+        const pos = document.createElement("span");
+        pos.className = "lb-pos";
+        pos.textContent = String(i + 1);
+        const nm = document.createElement("span");
+        nm.className = "lb-name";
+        nm.textContent = (e.rank || "기록") + (e.ab ? " · " + e.ab + "초 군" : "");
+        const val = document.createElement("b");
+        val.className = "lb-asset";
+        val.textContent = fmtWon(e.asset);
+        row.appendChild(pos);
+        row.appendChild(nm);
+        row.appendChild(val);
+        list.appendChild(row);
+      }
+    }
+  }
+  const mine = document.getElementById("rankMine");
+  if (mine) {
+    mine.textContent = isStandardRun()
+      ? "이번 판은 표준 랭킹 대상이에요. (무료 아이템·구간 보너스만 사용)"
+      : "이번 판은 표준 랭킹에서 제외돼요 — " + standardReason();
+  }
 }
 
 /* ------------------------------------------------------------
@@ -1114,7 +1522,7 @@ canvas.addEventListener("pointerdown", (e) => {
   const p = localPoint(e);
   if (S.itemMode === "bomb") {
     if (useBomb(p.x, p.y)) {
-      S.items.bomb = Math.max(0, S.items.bomb - 1);
+      spendItem("bomb");
       S.itemMode = null;
       refreshItemBadges();
     }
@@ -1782,8 +2190,8 @@ bind("btnShopAd", "click", () => {
     return;
   }
   watchRewardedAd(ECONOMY.rewardedAd.unit, () => {
-    S.items[shopTarget] = Math.min(9, (S.items[shopTarget] || 0) + ECONOMY.rewardedAd.amount);
-    refreshItemBadges();
+    addRunItem(shopTarget, ECONOMY.rewardedAd.amount);
+    renderShopOwned(shopTarget);
     closeModal(mdShop);
     toast(`광고 시청 완료 (+${ECONOMY.rewardedAd.amount})`);
   });
@@ -1793,16 +2201,26 @@ bind("btnShopPay", "click", () => {
   const isTime = shopTarget === "time";
   const pack = isTime ? ECONOMY.timePack : ECONOMY.itemPack;
   settle(requestPurchase(pack.product, pack.price), () => {
-    S.items[shopTarget] = Math.min(9, (S.items[shopTarget] || 0) + pack.amount);
-    refreshItemBadges();
+    /* 시간팩은 영구 재고에 적립 — 새 판을 시작해도 남는다 */
+    addPurchasedItem(shopTarget, pack.amount);
+    renderShopOwned(shopTarget);
     const cnt = document.getElementById("timeUpCnt");
-    if (cnt) cnt.textContent = S.items.time;
+    if (cnt) cnt.textContent = itemCount("time");
     closeModal(mdShop);
-    toast(`${pack.price}원 결제 완료 (+${pack.amount}) · 모의 결제`);
+    toast(isTime
+      ? `${pack.price}원 결제 완료 · 시간권 +${pack.amount}개 (영구 재고) · 모의 결제`
+      : `${pack.price}원 결제 완료 (+${pack.amount}) · 모의 결제`);
   }, () => toast("결제를 불러오지 못했어요"));
 });
 
 bind("btnShopClose", "click", () => closeModal(mdShop));
+
+/* V3-1: 일일 보상 · 표준 랭킹 */
+bind("btnDaily", "click", () => { sfx.ui(); renderDaily(); openModal(mdDaily); });
+bind("btnDailyClaim", "click", () => { sfx.unlock(); claimDaily(); });
+bind("btnDailyClose", "click", () => closeModal(mdDaily));
+bind("btnRank", "click", () => { sfx.ui(); buildRankList(); openModal(mdRank); });
+bind("btnRankClose", "click", () => closeModal(mdRank));
 
 bind("btnTheme", "click", () => {
   sfx.ui();
@@ -1838,11 +2256,15 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 function boot() {
-  loadBest();
+  S.sessionStart = Date.now();
+  loadState();
+  /* A/B 배정 결과를 계측에 1회 남긴다 — source: random(첫 배정) / saved(기존) / param(테스트 강제) */
+  analytics.record("ab_assigned", { group: ab.group, source: ab.source, stored: ab.savedGroup });
   resize();
-  refillQueue();
-  takeNext();
-  updateHUD();
+  startOver();                       // 첫 판 준비(판별 무료분·계측 game_start 포함)
+  applyGroupCopy();
+  renderDaily();
+  buildRankList();
   setTimeout(hideHintSoon, 6000);
   requestAnimationFrame((t) => { last = t; frame(t); });
 
@@ -1859,6 +2281,24 @@ window.__MERGE_GAME__ = {
   S, LEVELS, LOGIC, world, fx, themes, ECONOMY, RANKS, FEVER, SPECIAL, TIME_ATTACK,
   ranks, missions, fever, specials, timeAtk,
   RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo,
+  /* V3-1: A/B · 계측 · 일일 보상 · 표준 랭킹 */
+  ab, analytics, daily, board, adGate,
+  AbTest, Telemetry, DailyReward, LocalLeaderboard,
+  isStandardRun,
+  standardReason,
+  claimDaily,
+  renderDaily,
+  buildRankList,
+  itemCount,
+  spendItem,
+  addPurchasedItem,
+  addRunItem,
+  refreshAdUI,
+  updateStandardFlag,
+  adRemaining,
+  runLimitSec,
+  newRun,
+  finishRun,
   endByTime,
   extendTime,
   useTimeItem,

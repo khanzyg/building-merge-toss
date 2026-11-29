@@ -11,8 +11,8 @@
    밸런스 값은 전부 src/config.js 에서 온다.
    ============================================================ */
 
-import { clamp } from "./util.js?v=12";
-import { RANKS, MISSIONS, FEVER, SPECIAL, TIME_ATTACK } from "./config.js?v=12";
+import { clamp } from "./util.js?v=13";
+import { RANKS, MISSIONS, FEVER, SPECIAL, TIME_ATTACK } from "./config.js?v=13";
 
 /** 자산(원) → 계급 정보. 마지막 계급은 progress=1. */
 export function rankInfo(asset) {
@@ -172,9 +172,12 @@ export class TimeAttack {
     this.cfg = cfg;
     this.reset();
   }
-  reset() {
-    this.left = this.cfg.start;
-    this.total = this.cfg.start;
+  reset(startSec) {
+    /* startSec — A/B 군(60초/90초)에 맞춘 판 시작 제한시간. 없으면 config 기본값 */
+    const s = Number(startSec);
+    const base = isFinite(s) && s > 0 ? s : this.cfg.start;
+    this.left = base;
+    this.total = base;
     this.running = false;
     this.ended = false;
     this.added = 0;                       // 보너스/아이템으로 더한 총 시간

@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODULES = [
     "src/util.js",
     "src/config.js",
+    "src/analytics.js",
     "src/progress.js",
     "src/physics.js",
     "src/effects.js",
@@ -135,6 +136,9 @@ var localStorage = {
   setItem: function(k, v){ this.store[k] = String(v); },
   removeItem: function(k){ delete this.store[k]; }
 };
+/* URL ?ab=60 / ?ab=90 강제 지정 테스트용 — new_engine(search=...) 가 __SEARCH 를 먼저 넣는다 */
+var location = { search: __SEARCH, href: "https://khanzyg.github.io/building-merge-toss/" };
+window.location = location;
 var navigator = {};
 window.navigator = navigator;
 window.localStorage = localStorage;
@@ -209,9 +213,13 @@ function __state(){
 """
 
 
-def new_engine(random_value=None):
+def new_engine(random_value=None, search="", storage=None):
     ctx = quickjs.Context()
+    ctx.eval(f"var __SEARCH = {json.dumps(search)};")
     ctx.eval(PRELUDE)
+    if storage:
+        for k, v in storage.items():
+            ctx.eval(f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});")
     if random_value is not None:
         ctx.eval(f"Math.random = function(){{ return {random_value}; }};")
     ctx.eval(SRC)
@@ -820,6 +828,245 @@ check("동전 파티클 생성", "coin" in kinds, str(kinds[:12]))
 check("스케일 펀치 발생", float(ctxP.eval("window.__MERGE_GAME__.S.punch")) > 0,
       f"punch={float(ctxP.eval('window.__MERGE_GAME__.S.punch')):.2f}")
 check("타임어택 렌더 예외 없음", not errors(ctxP), str(errors(ctxP))[:200])
+
+# ---------------------------------------------------------------
+# V3-1 신규 기능 — 첫 판 계측 · A/B · 시간권 재고 · 광고 상한 · 일일 보상 · 표준 랭킹
+# ---------------------------------------------------------------
+print("\n=== 25. 첫 판 A/B 배정 (60초 / 90초) ===")
+ctx90 = new_engine(random_value=0.0, search="?ab=90")
+ab90 = json.loads(ctx90.eval("""JSON.stringify({
+  group: window.__MERGE_GAME__.ab.group,
+  source: window.__MERGE_GAME__.ab.source,
+  left: window.__MERGE_GAME__.timeAtk.left,
+  text: document.getElementById('timeLeft').textContent,
+  tag: document.getElementById('abTag').textContent,
+  limit: window.__MERGE_GAME__.runLimitSec()
+})"""))
+check("?ab=90 → 90초 군(강제 지정)", ab90["group"] == 90 and ab90["source"] == "param", str(ab90))
+check("90초 군 카운트다운 90.0초", abs(ab90["left"] - 90) < 0.01 and ab90["text"] == "90.0", f'{ab90["left"]} / {ab90["text"]}')
+check("90초 군 HUD 표시", "90" in ab90["tag"], ab90["tag"])
+check("90초 군 판 제한시간", ab90["limit"] == 90, str(ab90["limit"]))
+ctx90.eval("__drop(0.5); __frames(60);")
+left90 = float(ctx90.eval("window.__MERGE_GAME__.timeAtk.left"))
+check("90초 군은 드롭 후 90초대에서 줄어든다", 88 < left90 < 90, f"left={left90:.2f}")
+
+ctx60 = new_engine(random_value=0.99, search="?ab=60")
+ab60 = json.loads(ctx60.eval("""JSON.stringify({
+  group: window.__MERGE_GAME__.ab.group, source: window.__MERGE_GAME__.ab.source,
+  left: window.__MERGE_GAME__.timeAtk.left, text: document.getElementById('timeLeft').textContent
+})"""))
+check("?ab=60 → 60초 군", ab60["group"] == 60 and ab60["source"] == "param" and ab60["text"] == "60.0", str(ab60))
+
+ctxRand = new_engine(random_value=0.1)
+ab_rand = json.loads(ctxRand.eval("""JSON.stringify({
+  group: window.__MERGE_GAME__.ab.group, source: window.__MERGE_GAME__.ab.source,
+  saved: JSON.parse(localStorage.getItem('buildingMergeToss.ab.v1')).group
+})"""))
+check("첫 방문은 무작위 1회 배정 + 저장",
+      ab_rand["source"] == "random" and ab_rand["group"] == 60 and ab_rand["saved"] == 60, str(ab_rand))
+
+persist = json.loads(ctxRand.eval("""(function(){
+  localStorage.setItem('buildingMergeToss.ab.v1', JSON.stringify({ group: 90, source: 'random' }));
+  var again = new window.__MERGE_GAME__.AbTest({ storage: localStorage, search: '' });
+  var forced = new window.__MERGE_GAME__.AbTest({ storage: localStorage, search: '?ab=60' });
+  var kept = JSON.parse(localStorage.getItem('buildingMergeToss.ab.v1'));
+  return JSON.stringify({ again: again.group, againSource: again.source,
+    forced: forced.group, forcedSource: forced.source, storedBefore: forced.savedGroup, stored: kept.group });
+})()"""))
+check("저장된 배정은 새로고침해도 유지", persist["again"] == 90 and persist["againSource"] == "saved", str(persist))
+check("?ab 강제는 세션만 바꾸고 저장 배정은 덮어쓰지 않음",
+      persist["forced"] == 60 and persist["forcedSource"] == "param"
+      and persist["stored"] == 90 and persist["storedBefore"] == 90,
+      str(persist))
+
+print("\n=== 26. 첫 판 계측 이벤트 / 요약 API ===")
+ctxTL = new_engine(random_value=0.0)
+ctxTL.eval("__drop(0.3); __frames(40); __drop(0.3); __frames(90);")
+names = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
+check("ab_assigned 기록", "ab_assigned" in names, str(names))
+check("game_start 기록", names.count("game_start") == 1, str(names))
+check("first_drop 기록", "first_drop" in names, str(names))
+check("first_merge 기록", "first_merge" in names, str(names))
+ctxTL.eval("window.__MERGE_GAME__.S.asset = 100000000; window.__MERGE_GAME__.updateHUD();")
+names2 = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
+check("1억 돌파(milestone_100m) 기록", "milestone_100m" in names2, str(names2))
+ctxTL.eval("window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+end_ev = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
+check("game_end(시간 종료) 1회 기록", len(end_ev) == 1 and end_ev[0]["reason"] == "time", str(end_ev))
+ctxTL.eval("__frames(30); document.getElementById('btnTimeUpRestart')._l.click(); __frames(6);")
+names3 = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
+check("두 번째 판 시작 → second_game_start",
+      "second_game_start" in names3 and names3.count("game_start") == 2, str(names3))
+summ = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.summary())"))
+check("요약: 2판째 시작률 100% · 종료 사유 집계",
+      abs(summ["secondGameRate"] - 1.0) < 1e-9 and summ["ends"]["time"] == 1, str(summ))
+check("계측 로그 localStorage 저장", "game_start" in ctxTL.eval("localStorage.getItem('buildingMergeToss.telemetry.v1')"))
+check("디버그 조회 API(dump) · 예외 없음",
+      "ab_assigned" in ctxTL.eval("window.__MERGE_GAME__.analytics.dump()") and not errors(ctxTL),
+      str(errors(ctxTL))[:200])
+
+print("\n=== 27. 990원 시간팩 영구 재고 · 재시작 잔량 보존 ===")
+ctxST = new_engine(random_value=0.0)
+ctxST.eval("__drop(0.5); __frames(10); window.__MERGE_GAME__.S.runItems.time = 0; document.getElementById('btnTime')._l.click(); __frames(2);")
+check("시간권 0 → 시간 상점", bool(ctxST.eval("document.getElementById('mdShop').classList.contains('show')")))
+check("상점에 무료분/재고 구분 표시", "무료" in ctxST.eval("document.getElementById('shopOwned').textContent"),
+      ctxST.eval("document.getElementById('shopOwned').textContent"))
+check("시간팩 문구 = 시간권 3개", "시간권 3개" in ctxST.eval("document.getElementById('btnShopPay').textContent"),
+      ctxST.eval("document.getElementById('btnShopPay').textContent"))
+ctxST.eval("document.getElementById('btnShopPay')._l.click(); __frames(2);")
+st = json.loads(ctxST.eval("""JSON.stringify({ purchased: window.__MERGE_GAME__.S.purchased.time,
+  items: window.__MERGE_GAME__.S.items.time,
+  save: JSON.parse(localStorage.getItem('buildingMergeToss.v3')).purchased.time })"""))
+check("990원 결제 → 영구 재고 +3", st["purchased"] == 3, str(st))
+check("보유 표시 = 무료 0 + 재고 3", st["items"] == 3, str(st))
+check("영구 재고 즉시 저장", st["save"] == 3, str(st))
+ctxST.eval("document.getElementById('btnRestart')._l.click(); __frames(4); document.getElementById('btnRestart')._l.click(); __frames(4);")
+st2 = json.loads(ctxST.eval("JSON.stringify({ purchased: window.__MERGE_GAME__.S.purchased.time, items: window.__MERGE_GAME__.S.items.time, index: window.__MERGE_GAME__.S.run.index })"))
+check("새 판 2회 재시작해도 구매분 3 그대로", st2["purchased"] == 3 and st2["index"] == 3, str(st2))
+check("새 판 보유 = 무료 1 + 구매 3", st2["items"] == 4, str(st2))
+ctxST.eval("document.getElementById('btnTime')._l.click(); __frames(2);")
+st3 = json.loads(ctxST.eval("JSON.stringify({ purchased: window.__MERGE_GAME__.S.purchased.time, items: window.__MERGE_GAME__.S.items.time })"))
+check("무료분부터 1개만 차감", st3["items"] == 3 and st3["purchased"] == 3, str(st3))
+ctxST.eval("document.getElementById('btnTime')._l.click(); __frames(2);")
+st4 = json.loads(ctxST.eval("JSON.stringify({ purchased: window.__MERGE_GAME__.S.purchased.time, items: window.__MERGE_GAME__.S.items.time, left: window.__MERGE_GAME__.timeAtk.left })"))
+check("구매분에서 1개만 차감(3→2)", st4["items"] == 2 and st4["purchased"] == 2, str(st4))
+check("아이템 사용은 실제로 시간을 늘림", st4["left"] > 60, f'left={st4["left"]:.2f}')
+
+ctxRL = new_engine(random_value=0.0, storage={"buildingMergeToss.v3": json.dumps({"best": 4321, "purchased": {"time": 5}})})
+st5 = json.loads(ctxRL.eval("""JSON.stringify({ purchased: window.__MERGE_GAME__.S.purchased.time,
+  items: window.__MERGE_GAME__.S.items.time, best: window.__MERGE_GAME__.S.best,
+  bestText: document.getElementById('best').textContent })"""))
+check("새로고침해도 영구 재고 5개 복원", st5["purchased"] == 5 and st5["items"] == 6, str(st5))
+check("기존 최고 기록 유지", st5["best"] == 4321 and st5["bestText"] != "0원", str(st5))
+
+print("\n=== 28. 보상형 광고 한 판 1회 상한 · 이중 탭/미준비 ===")
+ctxAD = new_engine(random_value=0.0)
+ctxAD.eval("__drop(0.5); __frames(10); window.__MERGE_GAME__.timeAtk.left = 0.12; __frames(60);")
+check("시간 종료 모달 표시", bool(ctxAD.eval("document.getElementById('mdTimeUp').classList.contains('show')")))
+ctxAD.eval("document.getElementById('btnTimeUpAd')._l.click(); __frames(150);")
+a1 = json.loads(ctxAD.eval("JSON.stringify({ ads: window.__MERGE_GAME__.S.run.ads, left: window.__MERGE_GAME__.timeAtk.left, running: window.__MERGE_GAME__.timeAtk.running })"))
+check("첫 광고 → 시간이 실제로 회복(+20초)", a1["ads"] == 1 and 18 <= a1["left"] <= 20 and a1["running"], str(a1))
+check("광고 버튼 비활성 표시", bool(ctxAD.eval("document.getElementById('btnTimeUpAd').classList.contains('off')")))
+check("1회 상한 안내 문구", "1회" in ctxAD.eval("document.getElementById('timeUpAdNote').textContent"),
+      ctxAD.eval("document.getElementById('timeUpAdNote').textContent"))
+left_before = a1["left"]
+ctxAD.eval("document.getElementById('btnTimeUpAd')._l.click(); __frames(30);")
+a2 = json.loads(ctxAD.eval("JSON.stringify({ ads: window.__MERGE_GAME__.S.run.ads, left: window.__MERGE_GAME__.timeAtk.left })"))
+check("같은 판 두 번째 광고는 차단(보상 없음)", a2["ads"] == 1 and a2["left"] < left_before, str(a2))
+ctxAD.eval("window.__MERGE_GAME__.S.runItems.time = 0; window.__MERGE_GAME__.timeAtk.left = 30; document.getElementById('btnTime')._l.click(); __frames(2); document.getElementById('btnShopAd')._l.click(); __frames(150);")
+a3 = json.loads(ctxAD.eval("JSON.stringify({ ads: window.__MERGE_GAME__.S.run.ads, time: window.__MERGE_GAME__.S.items.time })"))
+check("상점 광고도 같은 상한에 막힘", a3["ads"] == 1 and a3["time"] == 0, str(a3))
+
+ctxDT = new_engine(random_value=0.0)
+ctxDT.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 4.5; __frames(3);")
+check("긴급 광고 버튼 노출(1회 전)", bool(ctxDT.eval("document.getElementById('btnQuickAd').classList.contains('show')")))
+ctxDT.eval("document.getElementById('btnQuickAd')._l.click(); document.getElementById('btnQuickAd')._l.click(); __frames(150);")
+dt = json.loads(ctxDT.eval("JSON.stringify({ ads: window.__MERGE_GAME__.S.run.ads, busy: window.__MERGE_GAME__.adGate.busy })"))
+check("광고 이중 탭 → 1회만 지급", dt["ads"] == 1, str(dt))
+check("이중 탭 잠금이 풀린다", dt["busy"] is False, str(dt))
+
+ctxNA = new_engine(random_value=0.0)
+ctxNA.eval("""(function(){ var G = window.__MERGE_GAME__;
+  G.ECONOMY.mock = false;                       // 실 SDK 미연동 상태
+  window.__L0 = G.timeAtk.left;
+  document.getElementById('btnQuickAd')._l.click();
+})()""")
+ctxNA.eval("__frames(8);")
+na = json.loads(ctxNA.eval("JSON.stringify({ ads: window.__MERGE_GAME__.S.run.ads, busy: window.__MERGE_GAME__.adGate.busy, left0: window.__L0, left: window.__MERGE_GAME__.timeAtk.left })"))
+check("광고 미준비 → 보상·횟수 차감 없음", na["ads"] == 0 and na["left"] <= na["left0"], str(na))
+check("광고 미준비 → 잠금 해제·안내",
+      na["busy"] is False and "불러오지" in ctxNA.eval("document.getElementById('toast').textContent"),
+      ctxNA.eval("document.getElementById('toast').textContent"))
+
+print("\n=== 29. 일일 보상 (하루 1회 · 한국시간) ===")
+ctxDL = new_engine(random_value=0.0)
+check("첫 방문은 보상 가능", bool(ctxDL.eval("window.__MERGE_GAME__.daily.status().canClaim")))
+ctxDL.eval("document.getElementById('btnDaily')._l.click(); __frames(2);")
+check("일일 보상 모달 열림", bool(ctxDL.eval("document.getElementById('mdDaily').classList.contains('show')")))
+check("받기 버튼 활성", "받기" in ctxDL.eval("document.getElementById('btnDailyClaim').textContent"),
+      ctxDL.eval("document.getElementById('btnDailyClaim').textContent"))
+ctxDL.eval("document.getElementById('btnDailyClaim')._l.click(); __frames(2);")
+d1 = json.loads(ctxDL.eval("""JSON.stringify({ last: window.__MERGE_GAME__.daily.export().lastClaim,
+  streak: window.__MERGE_GAME__.daily.export().streak, time: window.__MERGE_GAME__.S.purchased.time,
+  save: JSON.parse(localStorage.getItem('buildingMergeToss.v3')).daily.lastClaim,
+  kst: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) })"""))
+check("보상 수령 → 영구 재고 시간권 +1", d1["time"] == 1 and d1["streak"] == 1, str(d1))
+check("오늘 날짜(KST)로 저장", d1["last"] == d1["kst"] and d1["save"] == d1["kst"], str(d1))
+check("수령 후 버튼 잠금 표시", "이미" in ctxDL.eval("document.getElementById('btnDailyClaim').textContent"),
+      ctxDL.eval("document.getElementById('btnDailyClaim').textContent"))
+ctxDL.eval("document.getElementById('btnDailyClaim')._l.click(); __frames(2);")
+d2 = json.loads(ctxDL.eval("JSON.stringify({ time: window.__MERGE_GAME__.S.purchased.time })"))
+check("같은 날 두 번째 수령 거부", d2["time"] == 1, str(d2))
+ctxDL.eval("window.__MERGE_GAME__.claimDaily(Date.now() + 86400000);")
+d3 = json.loads(ctxDL.eval("JSON.stringify({ time: window.__MERGE_GAME__.S.purchased.time, streak: window.__MERGE_GAME__.daily.export().streak })"))
+check("다음 날 수령 → 연속 2일", d3["time"] == 2 and d3["streak"] == 2, str(d3))
+
+print("\n=== 30. 표준 랭킹 자격 판별 · 목업 리더보드 ===")
+ctxSR = new_engine(random_value=0.0)
+check("새 판은 표준 자격", bool(ctxSR.eval("window.__MERGE_GAME__.isStandardRun()")))
+check("HUD 표준 표시", "도전" in ctxSR.eval("document.getElementById('stdFlag').textContent"),
+      ctxSR.eval("document.getElementById('stdFlag').textContent"))
+ctxSR.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 12; document.getElementById('btnTime')._l.click(); __frames(2);")
+check("무료 시간권 사용은 자격 유지",
+      bool(ctxSR.eval("window.__MERGE_GAME__.isStandardRun()"))
+      and ctxSR.eval("window.__MERGE_GAME__.standardReason()") == "",
+      ctxSR.eval("window.__MERGE_GAME__.standardReason()"))
+ctxSR.eval("window.__MERGE_GAME__.addPurchasedItem('time', 2); window.__MERGE_GAME__.timeAtk.left = 12; document.getElementById('btnTime')._l.click(); __frames(2);")
+check("영구 재고 시간권 사용 → 자격 박탈",
+      not bool(ctxSR.eval("window.__MERGE_GAME__.isStandardRun()"))
+      and "시간권" in ctxSR.eval("window.__MERGE_GAME__.standardReason()"),
+      ctxSR.eval("window.__MERGE_GAME__.standardReason()"))
+check("HUD 제외 표시", "제외" in ctxSR.eval("document.getElementById('stdFlag').textContent"),
+      ctxSR.eval("document.getElementById('stdFlag').textContent"))
+ctxSR.eval("window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+lb0 = json.loads(ctxSR.eval("JSON.stringify(window.__MERGE_GAME__.board.list())"))
+check("비표준 판은 로컬 랭킹에 미기록", len(lb0) == 0, str(lb0))
+check("결과 모달에 제외 사유 표시", "제외" in ctxSR.eval("document.getElementById('timeStd').textContent"),
+      ctxSR.eval("document.getElementById('timeStd').textContent"))
+ctxSR.eval("__frames(30); document.getElementById('btnTimeUpRestart')._l.click(); __frames(6);")
+check("새 판은 다시 표준 자격", bool(ctxSR.eval("window.__MERGE_GAME__.isStandardRun()")))
+ctxSR.eval("__drop(0.4); __frames(40); window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+lb1 = json.loads(ctxSR.eval("JSON.stringify(window.__MERGE_GAME__.board.list())"))
+check("표준 판은 로컬 랭킹에 기록", len(lb1) == 1 and lb1[0]["asset"] > 0, str(lb1))
+check("랭킹 기록에 A/B 군·계급 포함", lb1[0]["ab"] == 60 and lb1[0]["rank"] != "", str(lb1))
+check("결과 모달 '제출 가능' 표시", ctxSR.eval("document.getElementById('timeStd').textContent") == "제출 가능",
+      ctxSR.eval("document.getElementById('timeStd').textContent"))
+ctxSR.eval("document.getElementById('btnRank')._l.click(); __frames(2);")
+check("랭킹 모달 열림", bool(ctxSR.eval("document.getElementById('mdRank').classList.contains('show')")))
+check("랭킹 안내에 현재 판 상태", "대상" in ctxSR.eval("document.getElementById('rankMine').textContent"),
+      ctxSR.eval("document.getElementById('rankMine').textContent"))
+
+ctxADQ = new_engine(random_value=0.0)
+ctxADQ.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 4.5; __frames(3); document.getElementById('btnQuickAd')._l.click(); __frames(150);")
+check("광고 사용 → 표준 자격 박탈",
+      not bool(ctxADQ.eval("window.__MERGE_GAME__.isStandardRun()"))
+      and "광고" in ctxADQ.eval("window.__MERGE_GAME__.standardReason()"),
+      ctxADQ.eval("window.__MERGE_GAME__.standardReason()"))
+
+print("\n=== 31. 위험선 종료 → 긴급 구제 시 보드 공간 회복 ===")
+ctxRC = new_engine(random_value=0.0)
+ctxRC.eval("""
+  (function(){
+    var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [];
+    var lv = 0;
+    for (var y = 668; y > 90; y -= 33){
+      S.bodies.push({id: 700+y, level: (lv++ % 2), x: 195 + ((lv%3)-1)*3, y: y, vx:0, vy:0,
+                     r: G.LEVELS[lv % 2].r, scale:1, pop:0, slow:1, dead:false});
+    }
+  })();
+""")
+ctxRC.eval("__frames(180);")
+rc0 = state(ctxRC)
+check("위험선 종료 발생", rc0["gameOver"], f'overTimer={rc0["overTimer"]:.2f}')
+ctxRC.eval("document.getElementById('btnRescue')._l.click(); __frames(30);")
+rc1 = state(ctxRC)
+check("구제 후 보드 공간 회복(블록 감소)", (not rc1["gameOver"]) and rc1["n"] < rc0["n"],
+      f'{rc0["n"]}→{rc1["n"]}')
+check("구제 사용 → 표준 자격 박탈",
+      not bool(ctxRC.eval("window.__MERGE_GAME__.isStandardRun()"))
+      and "구제" in ctxRC.eval("window.__MERGE_GAME__.standardReason()"),
+      ctxRC.eval("window.__MERGE_GAME__.standardReason()"))
 
 # ---------------------------------------------------------------
 print("\n" + "=" * 60)

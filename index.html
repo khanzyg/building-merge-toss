@@ -8,7 +8,7 @@
 <meta name="description" content="100억 건물주 만들기 — 종이접기 페이퍼 아트 머지 게임 (앱인토스 미니앱 대비 프로토타입)">
 <title>100억 건물주 만들기 · 페이퍼 아트</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
-<link rel="stylesheet" href="styles/app.css?v=12">
+<link rel="stylesheet" href="styles/app.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -24,6 +24,9 @@
       <div class="hud-right">
         <div class="best"><span>👑 최고</span><b id="best">0원</b></div>
         <div class="hud-btns">
+          <span class="ab-chip" id="abTag">⏱ 60초 군</span>
+          <button class="chip-btn icon" id="btnDaily" title="일일 보상">🎁<i class="dot" id="dailyDot"></i></button>
+          <button class="chip-btn icon" id="btnRank" title="표준 랭킹">🏆</button>
           <button class="chip-btn" id="btnTheme" title="테마 바꾸기">🎨 <span>테마</span></button>
           <button class="chip-btn icon" id="btnSound" title="소리 켜기/끄기">🔊</button>
         </div>
@@ -54,6 +57,9 @@
       <div class="fg-bar"><i id="feverFill"></i></div>
       <b class="fg-pct" id="feverPct">0%</b>
     </div>
+
+    <!-- 표준 랭킹 자격 (V3-1) — 무료 아이템만 쓴 판만 기록 -->
+    <div class="std-flag" id="stdFlag">🏆 표준 랭킹 도전 중 · 무료 아이템만 사용</div>
   </header>
 
   <!-- ============ PLAYFIELD ============ -->
@@ -77,7 +83,7 @@
 
     <div class="hint" id="hint">
       <span class="k">빌딩을 떨어뜨려</span><br>같은 것끼리 합쳐보세요
-      <div class="hint-sub">60초 안에 100억! 1억·5억·10억…<div class="hint-fever">돌파할 때마다 +15초 · 합체로 🔥 피버!</div></div>
+      <div class="hint-sub">60초 안에 100억!<div class="hint-fever" id="hintSub">돌파마다 +15초 · 합체로 🔥 피버!</div></div>
     </div>
 
   </div>
@@ -120,8 +126,10 @@
     <div class="emoji-row">🏚️</div>
     <h2>아깝다! 건물이 무너졌어요</h2>
     <div class="sub">공간이 꽉 찼어요. 지금 자산은<br><span class="big" id="overAsset">0원</span></div>
+    <div class="stat-row"><span>표준 랭킹</span><b id="overStd">제출 가능</b></div>
     <button class="btn btn-primary" id="btnRescue">💳 <span id="rescueLabel">990원 긴급 구제로 이어하기</span></button>
     <button class="btn btn-ghost" id="btnRevive">📺 광고 보고 1회 부활</button>
+    <div class="ad-note" id="overAdNote"></div>
     <div class="divider">또는</div>
     <button class="btn btn-line" id="btnShare">📣 내 자산 자랑하기</button>
     <button class="btn btn-line" id="btnRestart">🔄 처음부터 다시</button>
@@ -133,10 +141,12 @@
   <div class="card">
     <div class="emoji-row">⏰</div>
     <h2>시간 종료!</h2>
-    <div class="sub">60초가 끝났어요. 지금 자산은<br><span class="big" id="timeAsset">0원</span></div>
+    <div class="sub"><span id="timeUpLead">60초가 끝났어요.</span> 지금 자산은<br><span class="big" id="timeAsset">0원</span></div>
     <div class="stat-row"><span>남은 건물</span><b id="timeCount">0개</b></div>
     <div class="stat-row"><span>현재 계급</span><b id="timeRank">반지하 월세</b></div>
+    <div class="stat-row"><span>표준 랭킹</span><b id="timeStd">제출 가능</b></div>
     <button class="btn btn-primary" id="btnTimeUpAd">📺 광고 보고 +20초 이어하기</button>
+    <div class="ad-note" id="timeUpAdNote"></div>
     <button class="btn btn-ghost" id="btnTimeUpItem">⏱️ 시간 +15초 아이템 쓰기 (<span id="timeUpCnt">1</span>)</button>
     <div class="divider">또는</div>
     <button class="btn btn-line" id="btnTimeUpShare">📣 내 자산 자랑하기</button>
@@ -161,7 +171,9 @@
     <div class="emoji-row" id="shopEmoji">💣</div>
     <h2 id="shopTitle">폭탄이 없어요</h2>
     <div class="sub" id="shopSub">무료 체험을 다 썼어요. 광고를 보거나 990원으로 충전할 수 있어요.</div>
+    <div class="shop-owned" id="shopOwned"></div>
     <button class="btn btn-primary" id="btnShopAd">📺 광고 보고 1개 받기</button>
+    <div class="ad-note" id="shopAdNote"></div>
     <button class="btn btn-ghost" id="btnShopPay">💳 990원에 3개 충전 <span class="tag">모의</span></button>
     <button class="btn btn-line" id="btnShopClose">닫기</button>
   </div>
@@ -175,8 +187,35 @@
     <div class="sub">강남 빌딩을 세웠어요. 이제 진짜 부자네요 😎</div>
     <div class="stat-row"><span>현재 자산</span><b id="winAsset">-</b></div>
     <div class="stat-row"><span>최고 기록</span><b id="winBest">-</b></div>
+    <div class="stat-row"><span>표준 랭킹</span><b id="winStd">제출 가능</b></div>
     <button class="btn btn-primary" id="btnWinShare">📣 자랑하기</button>
     <button class="btn btn-line" id="btnWinClose">계속하기</button>
+  </div>
+</div>
+
+<!-- ============ 일일 보상 (V3-1) ============ -->
+<div class="modal" id="mdDaily">
+  <div class="card">
+    <div class="emoji-row">🎁</div>
+    <h2>오늘의 출석 보상</h2>
+    <div class="sub" id="dailySub">하루 한 번, 시간 연장 아이템을 받아요.</div>
+    <div class="stat-row"><span>연속 출석</span><b id="dailyStreak">0일</b></div>
+    <div class="stat-row"><span>보상</span><b id="dailyReward">⏱️ 시간 연장 아이템 ×1</b></div>
+    <button class="btn btn-primary" id="btnDailyClaim">🎁 오늘 보상 받기</button>
+    <button class="btn btn-line" id="btnDailyClose">닫기</button>
+    <div class="ad-note">받은 시간권은 <b>영구 재고</b>에 쌓여 새 판에도 남아요. 표준 랭킹에서는 제외돼요.</div>
+  </div>
+</div>
+
+<!-- ============ 표준 랭킹 (목업 리더보드, V3-1) ============ -->
+<div class="modal" id="mdRank">
+  <div class="card card-wide">
+    <div class="emoji-row">🏆</div>
+    <h2>표준 랭킹</h2>
+    <div class="sub">무료 아이템과 구간 보너스만 쓴 판만 기록돼요. 광고·영구 재고 시간권·긴급 구제를 쓴 판은 제외됩니다. (목업 리더보드 · 로컬 저장)</div>
+    <div class="lb-list" id="rankList"></div>
+    <div class="rank-mine" id="rankMine"></div>
+    <button class="btn btn-line" id="btnRankClose">닫기</button>
   </div>
 </div>
 
@@ -194,6 +233,6 @@
 <div class="toast" id="toast"></div>
 </div>
 
-<script type="module" src="src/main.js?v=12"></script>
+<script type="module" src="src/main.js?v=13"></script>
 </body>
 </html>

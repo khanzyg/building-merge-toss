@@ -132,6 +132,22 @@ export const THEME = {
   storageKey: "buildingMergeToss.theme",
 };
 
+/** 첫 판 A/B 시험 + 계측 — 초보자에게 60초/90초 중 하나를 이용자 단위로 1회 배정한다.
+ *  ★ 피버(FEVER)·구간 보너스(TIME_ATTACK.bonuses)는 두 군이 완전히 동일하다.
+ *     이번 배포에서는 피버 충전량을 건드리지 않는다(비교가 오염된다).
+ *  ★ 배정은 localStorage 에 1회 고정. 테스트는 URL `?ab=60` / `?ab=90` 로 강제한다.
+ *    (강제 지정은 저장된 배정을 덮어쓰지 않는다 — 실사용자 데이터를 망치지 않기 위해) */
+export const AB_TEST = {
+  enabled: true,
+  groups: [60, 90],                                        // 제한시간(초) 군
+  default: 60,                                             // 저장값·파라미터가 없을 때 기본
+  storeKey: "buildingMergeToss.ab.v1",                     // 배정 저장 키
+  logKey: "buildingMergeToss.telemetry.v1",                // 계측 이벤트 로그
+  boardKey: "buildingMergeToss.leaderboard.v1",            // 표준 랭킹(목업) 기록
+  boardLimit: 10,                                          // 랭킹 보관 개수
+  logLimit: 300,                                           // 이벤트 로그 최근 보관 개수
+};
+
 /** 경제/수익화 값 — 앱인토스 실결제 연동 시 이 값만 상품 ID 로 교체하면 된다.
  *  src/main.js 의 [TOSS-IAP] / [TOSS-IAA] 지점과 함께 본다. */
 export const ECONOMY = {
@@ -141,8 +157,10 @@ export const ECONOMY = {
   itemPack: { price: 990, amount: 3,  product: "item_pack_990" }, // 아이템 3개 충전
   rewardedAd: { unit: "rewarded_item", amount: 1 },              // 광고 보고 아이템 1개
   timeAd:   { unit: "rewarded_time", sec: 20 },                  // [TOSS-IAA] 광고 보고 시간 +20초
-  timePack: { price: 990, amount: 3, product: "time_pack_990" },  // 시간 연장 3개 충전
+  timePack: { price: 990, amount: 3, product: "time_pack_990" },  // 시간 연장 3개 충전(첫 유료 상품)
   themePack:  { price: 990, product: "theme_pack_990" },         // (예정) 유료 테마
+  adPerRun: 1,                                                     // 한 판 보상형 광고 상한(모든 진입점 합산)
+  daily: { time: 1 },                                              // 일일 출석 보상(영구 재고 시간권 +1, 모의)
 };
 
 /** 연출/사운드 튜닝 */

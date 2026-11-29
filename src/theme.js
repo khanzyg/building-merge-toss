@@ -12,8 +12,8 @@
      themes.palette         // CSS 변수로도 주입됨
    ============================================================ */
 
-import { THEME, LEVELS, FX } from "./config.js?v=12";
-import { fetchJSON, loadImage } from "./util.js?v=12";
+import { THEME, LEVELS, FX } from "./config.js?v=13";
+import { fetchJSON, loadImage } from "./util.js?v=13";
 
 /** 테마 파일이 없어도 게임이 돌아가도록 하는 최소 기본값(이모지 블록) */const FALLBACK_THEME = {
   id: "fallback",
@@ -105,7 +105,7 @@ export class ThemeManager {
       theme = { ...FALLBACK_THEME, id };
     }
     const errs = validateTheme(theme);
-    if (errs.length) console.warn("[theme] " + id + " 스키마 경고: " + errs.join(", "));
+    if (errs.length && typeof console !== "undefined" && console) console.warn("[theme] " + id + " 스키마 경고: " + errs.join(", "));
 
     // 이미지 프리로드
     const images = await Promise.all(
