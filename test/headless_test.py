@@ -508,7 +508,7 @@ banner_txt = ctx10.eval("document.getElementById('rankBanner').textContent")
 banner_on = bool(ctx10.eval("document.getElementById('rankBanner').classList.contains('show')"))
 check("계급 승급 배너 표시", banner_on and "전세 입성" in banner_txt, banner_txt)
 
-print("\n=== 13. 피버 타임 (3연쇄 → 8초 ×2) ===")
+print("\n=== 13. 피버 타임 (콤보로 게이지 → 5초 ×2) ===")
 ctx11 = new_engine(random_value=0.0)
 ctx11.eval("""
   (function(){ var G = window.__MERGE_GAME__; var S = G.S;
