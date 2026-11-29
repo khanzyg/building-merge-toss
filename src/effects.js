@@ -6,11 +6,12 @@
    · 방사형 스타버스트: 합체 지점에서 별빛 광선이 퍼진다 (V2)
    · 금액 텍스트      : "+5만원!" 이 위로 떠오르며 사라진다
    · 콤보 배너        : "2 COMBO!" / "GREAT!" / "FEVER!" 큰 글씨 (V2)
+   · 지폐·동전 폭발   : 고레벨 합체 때 지폐(초록)와 동전(금색)이 사방으로 터진다 (V3)
    · 물결 링          : 합체 지점에서 종이 링이 퍼진다
    · 피버 금가루      : 화면 아래에서 금색 입자가 떠오른다 (V2)
    ============================================================ */
 
-import { TAU, rand } from "./util.js?v=10";
+import { TAU, rand } from "./util.js?v=12";
 
 /** 합체 직후 스쿼시 정도. bt(경과 초)가 null 이면 1(변형 없음). */
 export function bounceScale(body) {
@@ -104,6 +105,41 @@ export class Effects {
     }
   }
 
+  /** 지폐·동전 폭발 — 고레벨 합체의 "돈이 터지는" 손맛 (V3) */
+  cashBurst(x, y, power = 1, bills = 7, coins = 9) {
+    for (let i = 0; i < bills; i++) {
+      const ang = rand(-Math.PI * 0.92, -Math.PI * 0.08);
+      const sp = rand(110, 330) * power;
+      this.particles.push({
+        kind: "bill",
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        rot: rand(0, TAU),
+        vr: rand(-9, 9),
+        w: rand(11, 17),
+        h: rand(6, 9),
+        color: Math.random() < 0.5 ? "#8ed6a8" : "#d8f0c8",
+        life: 1,
+        fade: rand(0.85, 1.35),
+      });
+    }
+    for (let i = 0; i < coins; i++) {
+      const ang = rand(-Math.PI * 0.98, -Math.PI * 0.02);
+      const sp = rand(120, 380) * power;
+      this.particles.push({
+        kind: "coin",
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        r: rand(2.6, 5.2),
+        color: Math.random() < 0.5 ? "#ffd75e" : "#f0a91c",
+        life: 1,
+        fade: rand(0.9, 1.5),
+      });
+    }
+  }
+
   /** 피버 금가루 — 아래에서 위로 떠오르는 금색 입자 */
   feverDust(x, y, color) {
     this.particles.push({
@@ -124,13 +160,16 @@ export class Effects {
 
   update(dt, W, H) {
     for (const p of this.particles) {
-      const g = p.kind === "paper" ? 780 : p.kind === "rise" ? -30 : 520;
+      const g = p.kind === "paper" ? 780
+        : p.kind === "bill" ? 620
+        : p.kind === "coin" ? 980
+        : p.kind === "rise" ? -30 : 520;
       p.vy += g * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.kind !== "rise") p.vx *= 0.985;
+      if (p.kind !== "rise") p.vx *= p.kind === "bill" ? 0.955 : 0.985;
       else p.vx += Math.sin((p.y + p.r * 40) * 0.03) * 6 * dt;
-      if (p.kind === "paper") p.rot += p.vr * dt;
+      if (p.kind === "paper" || p.kind === "bill") p.rot += p.vr * dt;
       p.life -= dt * p.fade;
     }
     this.particles = this.particles.filter(
@@ -203,6 +242,24 @@ export class Effects {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      } else if (p.kind === "bill") {
+        // 지폐 — 살짝 접힌 종이처럼 보이게 밝은 띠를 하나 긋는다
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.globalAlpha *= 0.55;
+        ctx.fillStyle = "#3f7a55";
+        ctx.fillRect(-p.w / 2 + 1.4, -p.h / 2 + 1.4, p.w - 2.8, 1.2);
+      } else if (p.kind === "coin") {
+        // 동전 — 금색 원 + 안쪽 하이라이트
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life), 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha *= 0.7;
+        ctx.fillStyle = "#fff6c9";
+        ctx.beginPath();
+        ctx.arc(p.x - p.r * 0.22, p.y - p.r * 0.22, p.r * 0.42 * Math.max(0.3, p.life), 0, TAU);
+        ctx.fill();
       } else {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life), 0, TAU);

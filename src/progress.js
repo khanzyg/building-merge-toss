@@ -4,14 +4,15 @@
    V2 에서 추가된 "동기부여" 장치를 게임 본체에서 분리했다.
      · 계급(부동산 등급) 진행률        RankTracker / rankInfo
      · 순환 미션                      MissionCycle
-     · 피버 타임                      FeverState
+     · 피버 타임                      FeverState  (V3: 게이지 → 100% 발동)
      · 돌발 특수 블록 스케줄           SpecialScheduler
+     · 타임어택(제한시간·구간 보너스)  TimeAttack  (V3)
    DOM·캔버스·사운드를 모르므로 헤드리스 테스트에서 그대로 검증한다.
-   밸런스 값은 전부 src/config.js 에서 온다(RANKS / MISSIONS / FEVER / SPECIAL).
+   밸런스 값은 전부 src/config.js 에서 온다.
    ============================================================ */
 
-import { clamp } from "./util.js?v=10";
-import { RANKS, MISSIONS, FEVER, SPECIAL } from "./config.js?v=10";
+import { clamp } from "./util.js?v=12";
+import { RANKS, MISSIONS, FEVER, SPECIAL, TIME_ATTACK } from "./config.js?v=12";
 
 /** 자산(원) → 계급 정보. 마지막 계급은 progress=1. */
 export function rankInfo(asset) {
@@ -109,28 +110,46 @@ export class MissionCycle {
   }
 }
 
-/** 피버 타임 상태 머신 — 게임 루프에서 update(dt) 만 불러주면 된다. */
+/** 피버 타임 상태 머신 — V3 는 "게이지" 방식.
+ *  합체할 때마다 addMerge(combo) 로 게이지가 차오르고, 1(100%)이 되면
+ *  duration 초 동안 발동한다. 게임 루프에서 update(dt) 만 불러주면 된다. */
 export class FeverState {
   constructor(cfg = FEVER) {
     this.cfg = cfg;
     this.left = 0;
     this.total = 0;
+    this.gauge = 0;          // 0~1
   }
   get active() {
     return this.left > 0;
   }
-  /** 콤보 수로 발동 판정. 발동했으면 true. */
-  check(combo) {
+  get pct() {
+    return Math.round(clamp(this.gauge, 0, 1) * 100);
+  }
+  /** 합체 1회 보고. 게이지가 100% 가 되어 이번에 발동했으면 true. */
+  addMerge(combo = 1) {
     if (this.active) return false;
-    if (combo >= this.cfg.comboTrigger) {
+    const add = this.cfg.gaugePerMerge + Math.min(Math.max(combo, 1), 6) * this.cfg.gaugeComboBonus;
+    this.gauge = clamp(this.gauge + add, 0, 1);
+    if (this.gauge >= 1 - 1e-9) {
+      this.gauge = 0;
       this.left = this.cfg.duration;
       this.total = this.cfg.duration;
       return true;
     }
     return false;
   }
+  /** 하위 호환(예전 호출부) — addMerge 와 동일 */
+  check(combo) {
+    return this.addMerge(combo);
+  }
   update(dt) {
-    if (this.left > 0) this.left = Math.max(0, this.left - dt);
+    if (this.left > 0) {
+      this.left = Math.max(0, this.left - dt);
+      return;
+    }
+    /* 피버가 아닐 때는 게이지가 천천히 식는다 — 계속 합쳐야 터진다 */
+    if (this.gauge > 0) this.gauge = Math.max(0, this.gauge - (this.cfg.decay || 0) * dt);
   }
   /** 지금 머지에 적용할 점수 배율 */
   get mult() {
@@ -139,6 +158,72 @@ export class FeverState {
   reset() {
     this.left = 0;
     this.total = 0;
+    this.gauge = 0;
+  }
+}
+
+/** 타임어택 — 제한시간 카운트다운 + 자산 구간 돌파 보너스(순수 계산).
+ *  · start()  : 첫 드롭에서 호출하면 카운트다운 시작
+ *  · update(dt) → "end" | null
+ *  · add(sec) : 아이템/광고로 시간 연장
+ *  · checkAsset(asset) → 이번에 새로 돌파한 보너스 배열 [{at, sec, label}] */
+export class TimeAttack {
+  constructor(cfg = TIME_ATTACK) {
+    this.cfg = cfg;
+    this.reset();
+  }
+  reset() {
+    this.left = this.cfg.start;
+    this.total = this.cfg.start;
+    this.running = false;
+    this.ended = false;
+    this.added = 0;                       // 보너스/아이템으로 더한 총 시간
+    this.crossed = (this.cfg.bonuses || []).map(() => false);
+  }
+  start() {
+    if (!this.running && !this.ended) this.running = true;
+  }
+  update(dt) {
+    if (!this.running || this.ended) return null;
+    this.left = Math.max(0, this.left - dt);
+    if (this.left <= 0) {
+      this.ended = true;
+      this.running = false;
+      return "end";
+    }
+    return null;
+  }
+  /** 초 단위 연장. 시간 종료(ended) 상태에서도 부를 수 있다(이어하기). */
+  add(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    this.left += s;
+    this.total = Math.max(this.total, this.left);
+    this.added += s;
+    if (this.left > 0) {
+      this.ended = false;
+      this.running = true;
+    }
+    return s;
+  }
+  checkAsset(asset) {
+    const out = [];
+    const list = this.cfg.bonuses || [];
+    for (let i = 0; i < list.length; i++) {
+      if (!this.crossed[i] && asset >= list[i].at) {
+        this.crossed[i] = true;
+        out.push(list[i]);
+      }
+    }
+    return out;
+  }
+  get warn() {
+    return this.running && this.left > 0 && this.left <= this.cfg.warnAt;
+  }
+  get rush() {
+    return this.running && this.left > 0 && this.left <= this.cfg.rushAt;
+  }
+  get ratio() {
+    return this.total > 0 ? clamp(this.left / this.total, 0, 1) : 0;
   }
 }
 

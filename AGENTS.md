@@ -34,6 +34,7 @@ python3 test/headless_test.py      # 기대: 모든 테스트 통과 ✅
 | 하고 싶은 일 | 고칠 파일 |
 |---|---|
 | 블록 크기·점수·드롭 확률·중력 조정 | `src/config.js` (`LEVELS`, `START_LV`, `LOGIC`) |
+| 제한시간·구간 보너스·광고/아이템 연장 초 조정 | `src/config.js` (`TIME_ATTACK`) |
 | 새 테마 추가/교체 | `themes/<id>/theme.json` + `themes/index.json` (+ PNG 10장) |
 | 보드·HUD 색/모양 | `themes/<id>/theme.json` 의 `palette`, `styles/app.css` |
 | 합체 연출 강도 | `src/effects.js`, `src/config.js` 의 `FX` |
@@ -51,7 +52,8 @@ python3 test/headless_test.py      # 기대: 모든 테스트 통과 ✅
 
 ## 4. 하지 말 것
 
-- `localStorage` 키 변경 금지(`buildingMergeToss.v2` — 기존 최고기록이 사라집니다).
+- `localStorage` 키를 이유 없이 바꾸지 마세요. 현재 키는 `buildingMergeToss.v3` 이고,
+  `loadBest()` 가 `buildingMergeToss.v2` 의 최고 기록을 읽어 이어받습니다. 키를 또 올릴 때는 이 폴백을 함께 고치세요.
 - 물리 상수(`LOGIC`)를 근거 없이 바꾸지 말 것. 41개 물리 체크가 이 값에 맞춰져 있습니다.
 - 결제/광고를 **실제로 호출**하는 코드를 테스트 경로에 넣지 말 것 (`ECONOMY.mock = true` 유지).
 - 저작권 있는 상품 이미지·폰트·로고를 에셋으로 넣지 말 것 (테마는 자체 제작 종이 아트만).

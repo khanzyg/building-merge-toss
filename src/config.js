@@ -7,8 +7,10 @@
      (themes/<id>/theme.json 의 levels[i].asset)
    ============================================================ */
 
-/** 저장 키. 밸런스가 크게 바뀌면 v2 → v3 로 올려 기존 기록과 분리한다. */
-export const STORE_KEY = "buildingMergeToss.v2";
+/** 저장 키. 밸런스가 크게 바뀌면 v2 → v3 로 올려 기존 기록과 분리한다.
+ *  V3(타임어택)부터는 v2 키도 함께 읽어 최고 기록을 이어받는다(main.js loadBest). */
+export const STORE_KEY = "buildingMergeToss.v3";
+export const STORE_KEY_LEGACY = "buildingMergeToss.v2";
 
 /** 10단계 정의.
  *  r        : 원형 블록 반지름(px, CSS 픽셀 기준) — 물리 충돌 반지름과 동일
@@ -62,11 +64,34 @@ export const RANKS = [
   { min: 30000000000,   name: "대한민국 재벌",  short: "재벌",   emoji: "🏛️", color: "#a83a8a" },
 ];
 
-/** 피버 타임 — 콤보가 trigger 이상이면 duration 초 동안 지속, 머지 점수 mult 배 */
+/** 피버 타임 — V3: 콤보로 게이지가 차오르고, 100% 에서 duration 초간 머지 수익 mult 배.
+ *  gaugePerMerge : 합체 1회당 게이지 상승분(0~1)
+ *  gaugeComboBonus : 콤보 1단계당 추가 상승분(연쇄가 길수록 빨리 찬다)
+ *  decay         : 합체가 끊긴 동안 게이지가 줄어드는 속도(/초)
+ */
 export const FEVER = {
-  comboTrigger: 3,
-  duration: 8,
+  duration: 5,
   scoreMult: 2,
+  gaugePerMerge: 0.30,
+  gaugeComboBonus: 0.06,
+  decay: 0.045,
+};
+
+/** 타임어택 — V3 의 메인 진행 방식(제한시간 + 구간 돌파 보너스).
+ *  bonuses 는 자산(원)이 at 을 넘을 때 한 번씩 sec 초를 더 준다. */
+export const TIME_ATTACK = {
+  start: 60,          // 새 게임 제한시간(초)
+  warnAt: 5,          // 남은 시간이 이 이하 → 붉은 점멸 + 심박수
+  rushAt: 10,         // 남은 시간이 이 이하 → "광고 보고 +20초" 버튼 노출
+  adSec: 20,          // 리워드 광고 1회 연장(초)
+  itemSec: 15,        // 시간 연장 아이템 1개(초)
+  bonuses: [
+    { at: 100000000,   sec: 15, label: "1억" },     // 1억
+    { at: 500000000,   sec: 15, label: "5억" },     // 5억
+    { at: 1000000000,  sec: 15, label: "10억" },    // 10억
+    { at: 5000000000,  sec: 15, label: "50억" },    // 50억
+    { at: 10000000000, sec: 15, label: "100억" },   // 100억
+  ],
 };
 
 /** 순환 미션 — 앞에서부터 하나씩. 달성하면 reward 아이템 +1 */
@@ -115,6 +140,8 @@ export const ECONOMY = {
   rescue:   { price: 990, remove: 6,  product: "rescue_990" },   // 게임오버 이어하기
   itemPack: { price: 990, amount: 3,  product: "item_pack_990" }, // 아이템 3개 충전
   rewardedAd: { unit: "rewarded_item", amount: 1 },              // 광고 보고 아이템 1개
+  timeAd:   { unit: "rewarded_time", sec: 20 },                  // [TOSS-IAA] 광고 보고 시간 +20초
+  timePack: { price: 990, amount: 3, product: "time_pack_990" },  // 시간 연장 3개 충전
   themePack:  { price: 990, product: "theme_pack_990" },         // (예정) 유료 테마
 };
 
@@ -128,4 +155,6 @@ export const FX = {
   hitstop: { lv4: 0.045, lv7: 0.06 },                   // 히트스톱(초) 45~60ms
   plate: 0.085,          // 종이 원판 두께(반지름 대비)
   glow: 70,              // 위험선 경고가 시작되는 거리(px)
+  cash: { from: 2, bills: 7, coins: 9 },                // 지폐·동전 파티클(합체 레벨 기준)
+  pulse: { at: 2, dur: 0.18 },                          // 스케일 펀치(콤보 단계, 지속 초)
 };

@@ -292,7 +292,7 @@ st = state(ctx3)
 check("게임오버 발생", st["gameOver"], f'overTimer={st["overTimer"]:.2f}')
 check("게임오버 모달 표시", st["overShown"])
 check("게임오버 후 NaN 없음", st["bad"] == 0)
-ctx3.eval("document.getElementById('btnRevive')._l.click(); __frames(30);")
+ctx3.eval("document.getElementById('btnRevive')._l.click(); __frames(140);")   # 모의 광고 3·2·1 뒤 지급
 st_r = state(ctx3)
 check("부활 후 위쪽 블록 제거·계속 진행", not st_r["gameOver"] and st_r["n"] < st["n"],
       f'{st["n"]}→{st_r["n"]}')
@@ -319,7 +319,7 @@ print("\n=== 7. 아이템 0개 → 결제/광고 모달 ===")
 ctx4.eval("document.getElementById('btnSwap')._l.click(); __frames(2);")
 shop_shown = bool(ctx4.eval("document.getElementById('mdShop').classList.contains('show')"))
 check("아이템 소진 시 상점 모달", shop_shown)
-ctx4.eval("document.getElementById('btnShopAd')._l.click(); __frames(2);")
+ctx4.eval("document.getElementById('btnShopAd')._l.click(); __frames(140);")   # 모의 광고 대기
 items_after_ad = json.loads(ctx4.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
 check("광고 모달 후 +1 지급", items_after_ad["swap"] == 1, str(items_after_ad))
 
@@ -523,7 +523,9 @@ ctx11.eval("__frames(4);")
 fever_left = float(ctx11.eval("window.__MERGE_GAME__.fever.left"))
 combo = int(ctx11.eval("window.__MERGE_GAME__.S.combo"))
 check("3연쇄 콤보 달성", combo >= 3, f"combo={combo}")
-check("피버 발동(남은 7초 이상)", fever_left >= 7, f"left={fever_left:.2f}")
+check("피버 발동(남은 4.5초 이상 = 5초 지속)", fever_left >= 4.5, f"left={fever_left:.2f}")
+check("피버 중 게이지 100% 표시", ctx11.eval("document.getElementById('feverFill').style.width") == "100%",
+      ctx11.eval("document.getElementById('feverFill').style.width"))
 check("보드에 피버 글로우 클래스", bool(ctx11.eval("document.getElementById('stage').classList.contains('fever')")))
 check("피버 배지 표시", bool(ctx11.eval("document.getElementById('feverBadge').classList.contains('show')")))
 
@@ -542,8 +544,8 @@ check("피버 중 점수 2배(5만원 합체 +90만 보너스)", after_bonus - b
       f"{before_bonus:.0f} → {after_bonus:.0f}")
 check("피버 중 합체 예외 없음", not errors(ctx11), str(errors(ctx11))[:200])
 
-ctx11.eval("__frames(520);")
-check("8초 뒤 피버 종료", float(ctx11.eval("window.__MERGE_GAME__.fever.left")) == 0)
+ctx11.eval("__frames(340);")
+check("5초 지나면 피버 종료", float(ctx11.eval("window.__MERGE_GAME__.fever.left")) == 0)
 check("피버 종료 시 글로우 해제", not bool(ctx11.eval("document.getElementById('stage').classList.contains('fever')")))
 
 print("\n=== 14. 순환 미션 ===")
@@ -650,6 +652,174 @@ check("착지 예측 = 블록 위 표면", abs(land - 520) < 8, f"land={land:.1f
 land_floor = float(ctx15.eval("window.__MERGE_GAME__.predictLanding(20, 40)"))
 check("빈 곳은 바닥으로 예측", land_floor > 600, f"land={land_floor:.1f}")
 check("V2 렌더 예외 없음", not errors(ctx15), str(errors(ctx15))[:200])
+
+print("\n=== 17. 타임어택: 60초 카운트다운 ===")
+ctxT = new_engine(random_value=0.0)
+t_init = json.loads(ctxT.eval("""
+  (function(){ var G = window.__MERGE_GAME__;
+    return JSON.stringify({ left: G.timeAtk.left, running: G.timeAtk.running,
+      text: document.getElementById('timeLeft').textContent,
+      foot: document.getElementById('timeFoot').textContent }); })()
+"""))
+check("제한시간 60초", abs(t_init["left"] - 60) < 0.01, str(t_init))
+check("드롭 전에는 멈춰 있음", t_init["running"] is False, str(t_init))
+check("HUD 60.0초 표시", t_init["text"] == "60.0", t_init["text"])
+check("안내 문구 = 드롭하면 시작", t_init["foot"] == "드롭하면 시작", t_init["foot"])
+ctxT.eval("__drop(0.5); __frames(60);")          # 약 1초 경과
+left1 = float(ctxT.eval("window.__MERGE_GAME__.timeAtk.left"))
+check("첫 드롭에서 카운트다운 시작", float(ctxT.eval("window.__MERGE_GAME__.timeAtk.left")) < 60,
+      f"left={left1:.2f}")
+check("1초 뒤 58.9~59.4초", 58.8 <= left1 <= 59.4, f"left={left1:.2f}")
+check("시간 바가 줄어듦", int(ctxT.eval("parseInt(document.getElementById('timeFill').style.width)")) < 100,
+      ctxT.eval("document.getElementById('timeFill').style.width"))
+text_now = ctxT.eval("document.getElementById('timeLeft').textContent")
+check("HUD 숫자도 같이 줄어듦", text_now == f"{left1:.1f}", f"{text_now} vs {left1:.1f}")
+
+print("\n=== 17-1. 모달이 떠 있으면 시간이 멈춤 ===")
+ctxT.eval("document.getElementById('btnTheme')._l.click();")
+left_before = float(ctxT.eval("window.__MERGE_GAME__.timeAtk.left"))
+ctxT.eval("__frames(60);")
+left_after = float(ctxT.eval("window.__MERGE_GAME__.timeAtk.left"))
+check("테마 모달 중 시간 정지", abs(left_before - left_after) < 0.01, f"{left_before:.2f}→{left_after:.2f}")
+ctxT.eval("document.getElementById('btnThemeClose')._l.click(); __frames(6);")
+check("모달 닫으면 다시 흐름", float(ctxT.eval("window.__MERGE_GAME__.timeAtk.left")) < left_after,
+      f"left={float(ctxT.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
+
+print("\n=== 18. 자산 구간 돌파 → +15초 보너스 ===")
+ctxA = new_engine(random_value=0.0)
+ctxA.eval("__drop(0.5); __frames(6);")
+ctxA.eval("window.__MERGE_GAME__.timeAtk.left = 30; window.__MERGE_GAME__.S.asset = 100000000; window.__MERGE_GAME__.updateHUD();")
+bonus1 = float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left"))
+check("1억 돌파 → +15초", abs(bonus1 - 45) < 0.01, f"left={bonus1:.2f}")
+check("보너스 배너/토스트 문구", "1억" in ctxA.eval("document.getElementById('toast').textContent"),
+      ctxA.eval("document.getElementById('toast').textContent"))
+check("1억 보너스 1회만 지급", bool(ctxA.eval("window.__MERGE_GAME__.timeAtk.crossed[0]")))
+ctxA.eval("window.__MERGE_GAME__.updateHUD();")
+check("같은 구간 재지급 없음", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 45) < 0.01,
+      f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
+ctxA.eval("window.__MERGE_GAME__.S.asset = 500000000; window.__MERGE_GAME__.updateHUD();")
+check("5억 돌파 → +15초", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 60) < 0.01,
+      f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
+check("보너스 구간 5개(1·5·10·50·100억)",
+      len(json.loads(ctxA.eval("JSON.stringify(window.__MERGE_GAME__.TIME_ATTACK.bonuses)"))) == 5,
+      str(len(json.loads(ctxA.eval("JSON.stringify(window.__MERGE_GAME__.TIME_ATTACK.bonuses)")))))
+
+print("\n=== 19. 시간 종료 → 이어하기 모달 · 광고 +20초 ===")
+ctxE = new_engine(random_value=0.0)
+ctxE.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 0.2; __frames(60);")
+check("시간 0 → 종료 상태", bool(ctxE.eval("window.__MERGE_GAME__.S.timeUp")))
+check("종료 모달 표시", bool(ctxE.eval("document.getElementById('mdTimeUp').classList.contains('show')")))
+check("종료 시 드롭 잠금(world.gameOver)", bool(ctxE.eval("window.__MERGE_GAME__.world.gameOver")))
+check("종료 모달에 자산 표시", ctxE.eval("document.getElementById('timeAsset').textContent") != "",
+      ctxE.eval("document.getElementById('timeAsset').textContent"))
+check("종료 모달에 계급 표시", ctxE.eval("document.getElementById('timeRank').textContent") != "",
+      ctxE.eval("document.getElementById('timeRank').textContent"))
+ctxE.eval("document.getElementById('btnTimeUpAd')._l.click(); __frames(150);")   # 모의 광고 3·2·1
+left_ad = float(ctxE.eval("window.__MERGE_GAME__.timeAtk.left"))
+check("광고 후 +20초 부활", 18 <= left_ad <= 20, f"left={left_ad:.2f}")
+check("이어하기 후 모달 닫힘", not bool(ctxE.eval("document.getElementById('mdTimeUp').classList.contains('show')")))
+check("이어하기 후 드롭 가능", not bool(ctxE.eval("window.__MERGE_GAME__.world.gameOver")))
+check("이어하기 후 시간 재개", bool(ctxE.eval("window.__MERGE_GAME__.timeAtk.running")))
+check("모의 광고 오버레이 닫힘", not bool(ctxE.eval("document.getElementById('mdAd').classList.contains('show')")))
+
+print("\n=== 20. 시간 +15초 아이템 · 상점 연결 ===")
+ctxI = new_engine(random_value=0.0)
+ctxI.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 10;")
+it0 = int(ctxI.eval("window.__MERGE_GAME__.S.items.time"))
+ctxI.eval("document.getElementById('btnTime')._l.click(); __frames(2);")
+left_item = float(ctxI.eval("window.__MERGE_GAME__.timeAtk.left"))
+it1 = int(ctxI.eval("window.__MERGE_GAME__.S.items.time"))
+check("시간 아이템 기본 1개", it0 == 1, f"time={it0}")
+check("아이템 사용 → +15초", 24.5 <= left_item <= 25.5, f"left={left_item:.2f}")
+check("아이템 소모", it1 == 0, f"time={it1}")
+ctxI.eval("document.getElementById('btnTime')._l.click(); __frames(2);")
+check("아이템 0개 → 시간 상점 모달", bool(ctxI.eval("document.getElementById('mdShop').classList.contains('show')")))
+check("상점 문구가 시간 연장", "시간" in ctxI.eval("document.getElementById('shopTitle').textContent"),
+      ctxI.eval("document.getElementById('shopTitle').textContent"))
+
+print("\n=== 21. 피버 게이지 (100% → 5초) ===")
+ctxG = new_engine(random_value=0.0)
+ctxG.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:970, level:0, x:180, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:971, level:0, x:190, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctxG.eval("__frames(4);")
+gauge1 = float(ctxG.eval("window.__MERGE_GAME__.fever.gauge"))
+check("합체 1회에 게이지가 참", 0.1 < gauge1 < 1, f"gauge={gauge1:.2f}")
+check("게이지 % 표시", ctxG.eval("document.getElementById('feverPct').textContent").endswith("%"),
+      ctxG.eval("document.getElementById('feverPct').textContent"))
+check("게이지 바 폭 = pct", ctxG.eval("document.getElementById('feverFill').style.width") ==
+      str(int(ctxG.eval("window.__MERGE_GAME__.fever.pct"))) + "%",
+      ctxG.eval("document.getElementById('feverFill').style.width"))
+ctxG.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:972, level:0, x:100, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:973, level:0, x:110, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:974, level:0, x:280, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:975, level:0, x:290, y:620, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctxG.eval("__frames(4);")
+check("연속 합체로 100% → 피버 발동", float(ctxG.eval("window.__MERGE_GAME__.fever.left")) > 4,
+      f"left={float(ctxG.eval('window.__MERGE_GAME__.fever.left')):.2f}")
+check("발동 시 게이지 초기화", float(ctxG.eval("window.__MERGE_GAME__.fever.gauge")) == 0,
+      f"gauge={float(ctxG.eval('window.__MERGE_GAME__.fever.gauge')):.2f}")
+check("피버 중 게이지 바 100%", ctxG.eval("document.getElementById('feverFill').style.width") == "100%",
+      ctxG.eval("document.getElementById('feverFill').style.width"))
+
+print("\n=== 22. 남은 5초 경고 · 심박수 · 긴급 광고 버튼 ===")
+ctxU = new_engine(random_value=0.0)
+ctxU.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 4.6; __frames(3);")
+check("5초 이하 → 보드 붉은 점멸", bool(ctxU.eval("document.getElementById('stage').classList.contains('urgent')")))
+check("5초 이하 → 시간 카드 점멸", bool(ctxU.eval("document.getElementById('timeCard').classList.contains('urgent')")))
+check("5초 이하 → 긴급 광고 버튼 노출", bool(ctxU.eval("document.getElementById('btnQuickAd').classList.contains('show')")))
+check("심박수 타이머 가동", float(ctxU.eval("window.__MERGE_GAME__.S.heartT")) >= 0)
+ctxU.eval("window.__MERGE_GAME__.timeAtk.left = 40; __frames(3);")
+check("시간이 남으면 경고 해제", not bool(ctxU.eval("document.getElementById('stage').classList.contains('urgent')")))
+check("긴급 광고 버튼도 숨김", not bool(ctxU.eval("document.getElementById('btnQuickAd').classList.contains('show')")))
+
+print("\n=== 23. 아이템 기본 지급 / 철거 폭탄 ===")
+ctxB = new_engine(random_value=0.0)
+items0 = json.loads(ctxB.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
+check("철거 폭탄 1개 기본 지급", items0.get("bomb") == 1, str(items0))
+check("시간 아이템 1개 기본 지급", items0.get("time") == 1, str(items0))
+check("폭탄 배지 = 보유 개수", ctxB.eval("document.getElementById('cntBomb').textContent") == 1,
+      str(ctxB.eval("document.getElementById('cntBomb').textContent")))
+ctxB.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:980, level:0, x:200, y:640, vx:0, vy:0, r:G.LEVELS[0].r, scale:1, pop:0, slow:1, dead:false},
+      {id:981, level:-1, token:'rock', x:205, y:600, vx:0, vy:0, r:G.SPECIAL.rock.r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctxB.eval("document.getElementById('btnBomb')._l.click(); __pointer('pointerdown', 200, 615); __frames(4);")
+check("철거 폭탄으로 돌덩이까지 제거", int(ctxB.eval("window.__MERGE_GAME__.S.bodies.length")) == 0,
+      str(ctxB.eval("window.__MERGE_GAME__.S.bodies.length")))
+
+print("\n=== 24. 지폐·동전 파티클 ===")
+ctxP = new_engine(random_value=0.0)
+ctxP.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id:990, level:4, x:150, y:620, vx:0, vy:0, r:G.LEVELS[4].r, scale:1, pop:0, slow:1, dead:false},
+      {id:991, level:4, x:170, y:620, vx:0, vy:0, r:G.LEVELS[4].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctxP.eval("__frames(3);")
+kinds = json.loads(ctxP.eval("JSON.stringify(window.__MERGE_GAME__.fx.particles.map(function(p){return p.kind;}))"))
+check("지폐 파티클 생성", "bill" in kinds, str(kinds[:12]))
+check("동전 파티클 생성", "coin" in kinds, str(kinds[:12]))
+check("스케일 펀치 발생", float(ctxP.eval("window.__MERGE_GAME__.S.punch")) > 0,
+      f"punch={float(ctxP.eval('window.__MERGE_GAME__.S.punch')):.2f}")
+check("타임어택 렌더 예외 없음", not errors(ctxP), str(errors(ctxP))[:200])
 
 # ---------------------------------------------------------------
 print("\n" + "=" * 60)

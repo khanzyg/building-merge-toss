@@ -14,9 +14,10 @@
 | 배포 | **https://khanzyg.github.io/building-merge-toss/** (GitHub Pages, `main` / root) |
 | 스택 | **HTML + CSS + 순수 ES Module. 빌드 없음. 의존성 0. CDN 0.** |
 | 실행 | `python3 -m http.server 8080` → `http://localhost:8080` |
-| 테스트 | `python3 test/headless_test.py` → `90/90 통과` |
+| 테스트 | `python3 test/headless_test.py` → `142/142 통과` |
 | 화풍 | 페이퍼 아트(종이접기) — 10단계 종이 메달 PNG + 건축 도면 보드 |
-| V2 시스템 | 부동산 계급 게이지 · 순환 미션 · 피버 타임 · 세금 폭탄/황금 딱지 · 히트스톱/셰이크 |
+| 진행 | **V3 타임어택** — 60초 카운트다운 · 구간 돌파 +15초 · 광고/아이템 연장 |
+| V2 시스템 | 부동산 계급 게이지 · 순환 미션 · 피버 게이지 · 세금 폭탄/황금 딱지 · 히트스톱/셰이크 |
 | 수익화 | 모의 결제/광고 (앱인토스 SDK 교체 지점 2곳: `src/main.js` `requestPurchase` / `requestRewardedAd`) |
 | 저장 | 최고 기록만 `localStorage["buildingMergeToss.v2"]` |
 
@@ -88,11 +89,12 @@ index.html ── styles/app.css
 | `START_LV` | 새 블록 드롭 분포(레벨 인덱스 배열). 기본 `[0,0,0,0,1,1,1,2]` = 100원 50% / 500원 37.5% / 만원 12.5% |
 | `LOGIC` | 중력·반발·마찰·반복수·서브스텝·위험선 등 물리 상수 |
 | `RANKS` | 부동산 계급 `{min, name, short, emoji, color}` — 자산 `>= min` 이면 그 계급 (6단계) |
-| `FEVER` | `{comboTrigger:3, duration:8, scoreMult:2}` — 콤보 3연쇄 → 8초 점수 2배 |
+| `FEVER` | `{duration:5, scoreMult:2, gaugePerMerge:.30, gaugeComboBonus:.06, decay:.045}` — 합체로 게이지가 차고 100% 면 5초 수익 2배 |
+| `TIME_ATTACK` | `{start:60, warnAt:5, rushAt:10, adSec:20, itemSec:15, bonuses:[{at,sec,label}×5]}` — 자산 구간 돌파 보너스 |
 | `MISSIONS` | 순환 미션 `{id, text, kind:'combo'|'make'|'fever'|'merges', target, reward:'bomb'|'swap'}` |
 | `SPECIAL` | 돌발 블록 밸런스 — `rock`(자산 1,000만↑, 7드롭마다, 확률 .5, r27) / `gold`(5만↑, 9드롭마다, 확률 .4, r19) |
 | `THEME` | `default:"paper-craft"`, `base:"themes"`, `manifest:"themes/index.json"`, `storageKey` |
-| `ECONOMY` | 상품 ID/가격. `mock:true` 면 결제·광고를 호출하지 않음 |
+| `ECONOMY` | 상품 ID/가격(`rescue`·`itemPack`·`timePack`·`rewardedAd`·`timeAd`). `mock:true` 면 결제·광고를 호출하지 않음 |
 | `FX` | 콤보 판정 시간, 금액 텍스트 상승 속도, 컨페티 수, `assetScale`, `shake`(레벨별 흔들림), `hitstop`(45~60ms), `plate`(종이 두께) |
 
 > ⚠️ `LOGIC` 을 바꾸면 물리 테스트(연속 드롭·게임오버·머지)가 깨질 수 있습니다. 바꿀 땐 테스트부터 돌리세요.
@@ -145,7 +147,11 @@ DOM·캔버스·사운드를 모르므로 헤드리스 테스트(12~15번 섹션
 | `drawBlock(b)` | 종이 원판 두께 + 광택 림 + 그림자 + 테마 PNG(원형 클립) + 스쿼시 |
 | `buildThemeList()` | 테마 모달 DOM 생성 |
 | `requestPurchase()` / `requestRewardedAd()` | **★ 앱인토스 연동 지점** |
-| `window.__MERGE_GAME__` | 개발/테스트 핸들 (`S`, `world`, `drop`, `step`, `newGame`, `fmtWon` …) |
+| `watchRewardedAd(unit, onGrant)` / `showMockAd()` | 리워드 광고 1회 → 보상. 모의 모드에서는 3·2·1 오버레이 후 지급 |
+| `renderTime()` / `renderFever()` | 타임어택 카운트다운 · 피버 게이지 HUD 갱신 |
+| `awardTimeBonuses()` | 자산 구간(1·5·10·50·100억) 돌파 시 +15초 (구간마다 1회) |
+| `endByTime()` / `extendTime(sec)` / `useTimeItem()` | 시간 종료 모달 → 광고/아이템 이어하기 |
+| `window.__MERGE_GAME__` | 개발/테스트 핸들 (`S`, `world`, `drop`, `step`, `newGame`, `timeAtk`, `fmtWon` …) |
 
 디버깅 팁: 브라우저 콘솔에서
 
@@ -166,11 +172,13 @@ G.S.asset = 500000000; G.updateHUD();     // 계급 승급 배너 확인
 |---|---|---|
 | **부동산 계급** | 자산에 따라 6단계(반지하 월세 → 대한민국 재벌). HUD 게이지·진행률·다음 계급까지 남은 금액. 승급 시 상단 배너 + 아르페지오 | `config.RANKS` (임계값·이름·색) |
 | **순환 미션** | 보드 좌상단 칩. `combo`/`make`(레벨 n 만들기)/`fever`/`merges` 4종을 순서대로. 달성 시 폭탄 또는 블록 교체 +1 | `config.MISSIONS` (문구·목표·보상) |
-| **피버 타임** | 3연쇄 콤보 → 8초. 보드 테두리 금빛 글로우 + 금가루 + 상단 배지. 머지 가치 상승분을 한 번 더 지급(=점수 2배) | `config.FEVER` |
-| **세금 폭탄(돌덩이)** | 자산 1,000만원↑ · 7드롭마다 확률 50% · 1드롭 전 예고. 합체 불가, 💣 폭탄으로만 제거 | `config.SPECIAL.rock` |
+| **타임어택** | 60초 카운트다운(첫 드롭 시작·모달 중 정지). 1억→5억→10억→50억→100억 돌파마다 `+15초 보너스!`. 0초면 시간 종료 모달에서 광고 +20초/아이템 +15초로 이어하기 | `config.TIME_ATTACK` |
+| **시간 경고** | 남은 5초 이하 또는 위험선에 자리 잡은 블록 근접 → 보드·시간 카드 붉은 점멸 + 심박수(쿵-쿵), 10초부터 긴급 `📺 +20초` 버튼 | `config.TIME_ATTACK.warnAt/rushAt`, `dangerPressure()` |
+| **피버 타임** | 합체마다 게이지가 차고(콤보가 길수록 더 빨리) **100% 면 5초**. 보드 테두리 금빛 + 금가루 + 상단 배지. 머지 가치 상승분을 한 번 더 지급(=수익 2배) | `config.FEVER` |
+| **세금 폭탄(돌덩이)** | 자산 1,000만원↑ · 7드롭마다 확률 50% · 1드롭 전 예고. 합체 불가, 🧨 철거 폭탄으로만 제거 | `config.SPECIAL.rock` |
 | **황금 딱지** | 자산 5만원↑ · 9드롭마다 확률 40%. 떨어져 닿은 첫 일반 블록을 1단계 승급 후 소멸 | `config.SPECIAL.gold` |
-| **손맛** | 금괴(lv4) 이상 합체 시 화면 흔들림 + 45~60ms 히트스톱, 레벨 높을수록 강함 | `config.FX.shake` / `config.FX.hitstop` |
-| **사운드 단계** | 코인(lv0~1)=맑은 금속 핑 · 지폐/금괴(lv2~4)=찰진 스냅 · 건물(lv5~9)=서브베이스 쿵+화음 | `src/audio.js` `_coinSound`/`_snapSound`/`_thudSound` |
+| **손맛** | 금괴(lv4) 이상 합체 시 화면 흔들림 + 45~60ms 히트스톱 + 스케일 펀치, 레벨 높을수록 강함. 만원권(lv2) 이상은 지폐·동전 파티클 | `config.FX.shake` / `hitstop` / `cash` |
+| **사운드 단계** | 코인(lv0~1)=맑은 금속 핑 · 지폐/금괴(lv2~4)=찰진 스냅 · 건물(lv5~9)=서브베이스 쿵+화음 · 시간보너스 차임 · 심박수 | `src/audio.js` `_coinSound`/`_snapSound`/`_thudSound`/`bonus`/`heartbeat` |
 
 > ⚠️ **피버 점수는 `S.feverBonus` 에 따로 쌓입니다.** 보드 자산(`recomputeAsset()`)이 `보드 합계 + feverBonus` 이므로,
 > 피버 중 머지를 되돌리거나 새 게임을 시작할 때 `feverBonus` 도 같이 초기화해야 합니다(스냅샷에도 포함됨).
@@ -337,8 +345,12 @@ function requestRewardedAd(unitId) {
 }
 ```
 
-- 지급은 `bind("btnShopAd")`(아이템 +1) / `bind("btnRevive")`(부활).
-- 광고 ID·그룹은 콘솔에서 발번해 `ECONOMY.rewardedAd.unit` 에 넣습니다.
+- 지급은 전부 `watchRewardedAd(unit, onGrant)` 를 거칩니다.
+  · 아이템 +1 : `btnShopAd` → `ECONOMY.rewardedAd.unit`
+  · 시간 +20초 : `btnTimeUpAd` / `btnQuickAd` / 시간 상점 → `ECONOMY.timeAd.unit`
+  · 부활 : `btnRevive`
+- 광고 ID·그룹은 콘솔에서 발번해 `ECONOMY.rewardedAd.unit` / `ECONOMY.timeAd.unit` 에 넣습니다.
+  (`timeAd.sec` 값이 실제 연장 초 — 광고 보상 정책이 바뀌면 여기만 고칩니다.)
 - 2026-12-26부터 **자연 유입 방문자 500명** 조건이 붙습니다(`docs/apps-in-toss-conditions.md` §3-3).
 
 ### 4-4. 그 밖에 손봐야 할 것 (체크리스트)
@@ -356,6 +368,7 @@ function requestRewardedAd(unitId) {
 ## 5. 다음에 하면 좋은 것 (로드맵 제안)
 
 1. ~~부동산 계급 게이지 · 순환 미션 · 피버 타임 · 특수 블록~~ → **V2 에서 구현됨**
+1-1. ~~타임어택 · 구간 보너스 · 광고/아이템 연장 · 피버 게이지 · 심박수 경고 · 철거 폭탄~~ → **V3 에서 구현됨**
 2. **유료 테마 2~3종** (`neon-night`, `halloween-2026` …) — §3-5 절차 그대로
 3. **일일 보상/출석** — `localStorage` 에 날짜만 저장하면 충분
 4. **랭킹** — 앱인토스 리더보드 연동(콘솔 항목)
@@ -372,9 +385,11 @@ function requestRewardedAd(unitId) {
   (폴더 스캔은 브라우저에서 불가능).
 - `assetScale` 이 1.25 를 넘으면 메달 테두리가 잘려 보입니다.
 - 오디오는 첫 터치 이후에만 재생됩니다(모바일 자동재생 정책) — `sfx.unlock()` 이 처리.
-- 저장은 최고 기록만. 진행 중 보드는 저장하지 않습니다.
+- 저장은 최고 기록만. 진행 중 보드는 저장하지 않습니다(`STORE_KEY` 는 v3, v2 키의 최고 기록은 읽어서 이어받음).
 - 돌덩이는 폭탄으로만 치울 수 있어, 폭탄이 0개일 때 돌덩이가 위험선을 막으면 답답할 수 있습니다 — 그래서 등장을
   “자산 1,000만원↑ · 7드롭마다 · 확률 50%” 로 묶어 두었습니다. 답답하면 `config.SPECIAL.rock` 을 낮추세요.
+- 타임어택은 **첫 드롭에서 시작**하고 모달이 떠 있는 동안은 멈춥니다. 새 게임을 시작해도 시간 아이템은 1개로 리셋됩니다.
+- 시간 종료 모달에는 닫기 버튼이 없습니다(광고·아이템·자랑·다시 중 선택). 앱인토스에서는 이 지점이 전환율의 핵심입니다.
 
 ---
 

@@ -8,7 +8,7 @@
 <meta name="description" content="100억 건물주 만들기 — 종이접기 페이퍼 아트 머지 게임 (앱인토스 미니앱 대비 프로토타입)">
 <title>100억 건물주 만들기 · 페이퍼 아트</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
-<link rel="stylesheet" href="styles/app.css?v=10">
+<link rel="stylesheet" href="styles/app.css?v=12">
 </head>
 <body>
 <div id="app">
@@ -30,15 +30,29 @@
       </div>
     </div>
 
-    <!-- 부동산 계급 게이지 -->
-    <div class="rank" id="rankCard">
-      <div class="rank-head">
-        <span class="rk-emoji" id="rankEmoji">🕳️</span>
-        <span class="rk-name" id="rankName">반지하 월세</span>
-        <span class="rk-pct" id="rankPct">0%</span>
+    <!-- 부동산 계급 게이지 + 타임어택 카운트다운 -->
+    <div class="meters">
+      <div class="rank" id="rankCard">
+        <div class="rank-head">
+          <span class="rk-emoji" id="rankEmoji">🕳️</span>
+          <span class="rk-name" id="rankName">반지하 월세</span>
+          <span class="rk-pct" id="rankPct">0%</span>
+        </div>
+        <div class="rank-bar"><i id="rankFill"></i><span class="rank-ticks"></span></div>
+        <div class="rank-next" id="rankNext">다음 전세 입성 · 5,000만원 남음</div>
       </div>
-      <div class="rank-bar"><i id="rankFill"></i><span class="rank-ticks"></span></div>
-      <div class="rank-next" id="rankNext">다음 전세 입성 · 5,000만원 남음</div>
+      <div class="time" id="timeCard">
+        <div class="t-head"><span class="t-ico">⏱</span><b id="timeLeft">60.0</b><span class="t-u">초</span></div>
+        <div class="time-bar"><i id="timeFill"></i></div>
+        <div class="t-foot" id="timeFoot">드롭하면 시작</div>
+      </div>
+    </div>
+
+    <!-- 피버 게이지 (합체로 차오르고 100% 에서 FEVER TIME) -->
+    <div class="fever-gauge" id="feverGauge">
+      <span class="fg-ico">🔥</span>
+      <div class="fg-bar"><i id="feverFill"></i></div>
+      <b class="fg-pct" id="feverPct">0%</b>
     </div>
   </header>
 
@@ -59,9 +73,11 @@
 
     <div class="fever-badge" id="feverBadge">🔥 FEVER ×2</div>
 
+    <button class="time-ad" id="btnQuickAd">📺 광고 보고 <b>+20초</b></button>
+
     <div class="hint" id="hint">
       <span class="k">빌딩을 떨어뜨려</span><br>같은 것끼리 합쳐보세요
-      <div class="hint-sub">100원 → … → 👑 강남 빌딩<div class="hint-fever">3콤보면 🔥 피버 타임!</div></div>
+      <div class="hint-sub">60초 안에 100억! 1억·5억·10억…<div class="hint-fever">돌파할 때마다 +15초 · 합체로 🔥 피버!</div></div>
     </div>
 
   </div>
@@ -70,9 +86,15 @@
   <div class="items">
     <button class="item" id="btnBomb" data-item="bomb">
       <span class="badge" id="cntBomb">1</span>
-      <span class="ico">💣</span>
-      <span class="nm">폭탄</span>
+      <span class="ico">🧨</span>
+      <span class="nm">철거 폭탄</span>
       <span class="cost">주변 블록 제거</span>
+    </button>
+    <button class="item" id="btnTime" data-item="time">
+      <span class="badge" id="cntTime">1</span>
+      <span class="ico">⏱️</span>
+      <span class="nm">시간 +15초</span>
+      <span class="cost">남은 시간 연장</span>
     </button>
     <button class="item" id="btnUndo" data-item="undo">
       <span class="badge" id="cntUndo">1</span>
@@ -103,6 +125,33 @@
     <div class="divider">또는</div>
     <button class="btn btn-line" id="btnShare">📣 내 자산 자랑하기</button>
     <button class="btn btn-line" id="btnRestart">🔄 처음부터 다시</button>
+  </div>
+</div>
+
+<!-- ============ 시간 종료 ============ -->
+<div class="modal" id="mdTimeUp">
+  <div class="card">
+    <div class="emoji-row">⏰</div>
+    <h2>시간 종료!</h2>
+    <div class="sub">60초가 끝났어요. 지금 자산은<br><span class="big" id="timeAsset">0원</span></div>
+    <div class="stat-row"><span>남은 건물</span><b id="timeCount">0개</b></div>
+    <div class="stat-row"><span>현재 계급</span><b id="timeRank">반지하 월세</b></div>
+    <button class="btn btn-primary" id="btnTimeUpAd">📺 광고 보고 +20초 이어하기</button>
+    <button class="btn btn-ghost" id="btnTimeUpItem">⏱️ 시간 +15초 아이템 쓰기 (<span id="timeUpCnt">1</span>)</button>
+    <div class="divider">또는</div>
+    <button class="btn btn-line" id="btnTimeUpShare">📣 내 자산 자랑하기</button>
+    <button class="btn btn-line" id="btnTimeUpRestart">🔄 처음부터 다시</button>
+  </div>
+</div>
+
+<!-- ============ 모의 광고 (웹 테스트용) ============ -->
+<div class="modal" id="mdAd">
+  <div class="card ad-card">
+    <div class="emoji-row">📺</div>
+    <h2>광고 재생 중…</h2>
+    <div class="sub">잠시만 기다려 주세요. 끝나면 바로 이어집니다.</div>
+    <div class="ad-count" id="adCount">3</div>
+    <div class="ad-note">웹 테스트용 모의 광고 · 앱인토스 SDK 교체 지점은 <code>requestRewardedAd()</code></div>
   </div>
 </div>
 
@@ -145,6 +194,6 @@
 <div class="toast" id="toast"></div>
 </div>
 
-<script type="module" src="src/main.js?v=10"></script>
+<script type="module" src="src/main.js?v=12"></script>
 </body>
 </html>

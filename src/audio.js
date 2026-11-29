@@ -181,6 +181,40 @@ export class AudioEngine {
     this._crinkle(t + 0.1, 0.07, 4600, 0.3, 1.4);
   }
 
+  /** 시간 보너스 — 위로 올라가는 경쾌한 3음 차임 (+15초 배너) */
+  bonus() {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    [0, 5, 9, 12].forEach((semi, i) => {
+      this._pop(t + i * 0.065, 784 * Math.pow(2, semi / 12), 0.10, 0.24);
+    });
+    this._crinkle(t + 0.05, 0.05, 5400, 0.2, 1.5);
+  }
+
+  /** 심박수 — "쿵-쿵" 두 번 울리는 낮은 박동 (남은 시간 5초 이하 경고) */
+  heartbeat() {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    this._tone(t, "sine", 66, 42, 0.26, 0.16);
+    this._tone(t + 0.17, "sine", 58, 36, 0.17, 0.2);
+  }
+
+  /** 마지막 초 카운트 — 짧은 고음 틱 */
+  tick() {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    this._pop(t, 1244 * this.basePitch, 0.07, 0.09);
+  }
+
+  /** 시간 종료 — 아래로 떨어지는 두 음 */
+  timeUp() {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    this._tone(t, "triangle", 520, 440, 0.11, 0.22);
+    this._tone(t + 0.2, "triangle", 392, 262, 0.11, 0.5);
+    this._crinkle(t + 0.1, 0.05, 900, 0.35);
+  }
+
   /** 피버 발동 — 상승 스윕 + 반짝임 */
   fever() {
     if (!this.ctx || !this.enabled) return;

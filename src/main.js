@@ -9,15 +9,18 @@
    V2 추가: 부동산 계급 게이지 · 순환 미션 · 피버 타임 ·
             돌발 특수 블록(세금 폭탄/황금 딱지) · 히트스톱/화면 흔들림 ·
             착지 예측 링 · 도면 그리드 보드
+   V3 추가(타임어택): 60초 카운트다운 · 자산 구간 돌파 +15초 보너스 ·
+            시간 연장 아이템/리워드 광고(+20초) · 피버 게이지(100%→5초) ·
+            지폐·동전 파티클 · 남은 5초 심박수 경고 · 철거 폭탄(🧨)
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, RANKS, FEVER, MISSIONS, SPECIAL } from "./config.js?v=10";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=10";
-import { PhysicsWorld } from "./physics.js?v=10";
-import { Effects, bounceScale } from "./effects.js?v=10";
-import { AudioEngine } from "./audio.js?v=10";
-import { ThemeManager } from "./theme.js?v=10";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo } from "./progress.js?v=10";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=12";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=12";
+import { PhysicsWorld } from "./physics.js?v=12";
+import { Effects, bounceScale } from "./effects.js?v=12";
+import { AudioEngine } from "./audio.js?v=12";
+import { ThemeManager } from "./theme.js?v=12";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=12";
 
 /* ------------------------------------------------------------
    DOM
@@ -41,11 +44,21 @@ const elRankBar = document.getElementById("rankBar");
 const elMissionText = document.getElementById("missionText");
 const elMissionChip = document.getElementById("missionChip");
 const elFeverBadge = document.getElementById("feverBadge");
+const elFeverGauge = document.getElementById("feverGauge");
+const elFeverFill = document.getElementById("feverFill");
+const elFeverPct = document.getElementById("feverPct");
+const elTimeCard = document.getElementById("timeCard");
+const elTimeLeft = document.getElementById("timeLeft");
+const elTimeFill = document.getElementById("timeFill");
+const elTimeFoot = document.getElementById("timeFoot");
+const elQuickAd = document.getElementById("btnQuickAd");
 
 const mdOver = document.getElementById("mdOver");
 const mdShop = document.getElementById("mdShop");
 const mdWin = document.getElementById("mdWin");
 const mdTheme = document.getElementById("mdTheme");
+const mdTimeUp = document.getElementById("mdTimeUp");
+const mdAd = document.getElementById("mdAd");
 
 let W = 360, H = 600, DPR = 1;
 
@@ -59,7 +72,7 @@ const S = {
   asset: 0,
   best: 0,
   itemMode: null,                                  // 'bomb' | null
-  items: { bomb: 1, undo: 1, swap: 1 },
+  items: { bomb: 1, time: 1, undo: 1, swap: 1 },
   snapshot: null,
   dropCool: 0,
   won: false,
@@ -77,6 +90,11 @@ const S = {
   shakeT: 0,            // 화면 흔들림 잔량(0~1)
   shakeMag: 0,          // 흔들림 최대 px
   rockIncoming: false,  // 다음 드롭에 돌덩이 예고됨
+  /* --- V3 타임어택 --- */
+  timeUp: false,        // 시간 종료 상태(이어하기 대기)
+  urgent: false,        // 남은 5초/위험선 근접 — 붉은 점멸 + 심박수
+  heartT: 0,            // 다음 심박수까지 남은 초
+  punch: 0,             // 스케일 펀치 잔량(0~1)
 };
 
 /** 물리 월드 — S.bodies / S.gameOver / S.overTimer 는 월드 값을 그대로 본다 */
@@ -110,6 +128,7 @@ const ranks = new RankTracker(0);
 const missions = new MissionCycle(MISSIONS);
 const fever = new FeverState(FEVER);
 const specials = new SpecialScheduler(SPECIAL);
+const timeAtk = new TimeAttack(TIME_ATTACK);
 
 const themes = new ThemeManager({
   onChange: (theme) => {
@@ -131,8 +150,13 @@ function saveBest() {
 }
 function loadBest() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o.best === "number") S.best = o.best; }
+    /* V3 키 → 없으면 V2 키에서 최고 기록을 이어받는다 */
+    for (const key of [STORE_KEY, STORE_KEY_LEGACY]) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const o = JSON.parse(raw);
+      if (o && typeof o.best === "number" && o.best > S.best) S.best = o.best;
+    }
   } catch (e) {}
 }
 
@@ -213,6 +237,12 @@ function dropAt(nx) {
   if (world.gameOver || S.dropCool > 0) return;
   captureSnapshot();
 
+  /* 첫 드롭에서 타임어택 시작 */
+  if (!timeAtk.running && !timeAtk.ended) {
+    timeAtk.start();
+    renderTime();
+  }
+
   const x0 = clamp(nx * W, 18, W - 18);
   S.drops += 1;
   S.lastDrop = performance.now();
@@ -292,8 +322,8 @@ function handleMerge(nb, lv, x, y) {
   S.lastMergeAt = now;
   S.merges += 1;
 
-  /* 피버: 콤보 3연쇄 → 8초간 점수 2배 */
-  const feverJustStarted = fever.check(S.combo);
+  /* 피버: 합체마다 게이지가 차오르고 100% 면 5초간 수익 2배 */
+  const feverJustStarted = fever.addMerge(S.combo);
   if (feverJustStarted) startFever();
 
   /* 피버 중에는 이번 합체의 "가치 상승분"을 한 번 더 준다(=2배) */
@@ -317,20 +347,27 @@ function handleMerge(nb, lv, x, y) {
   fx.ripple(x, y, themes.block.ring || "#fff8ec", lv >= 4 ? 1.5 : 1);
   if (lv >= 4) fx.dust(x, y, themes.palette.kraft || "#c9a578", 8 + lv);
 
-  /* ---- 콤보 팝업 ---- */
+  /* ---- 지폐·동전 폭발 (돈이 터지는 손맛) ---- */
+  if (lv >= FX.cash.from) {
+    const power = lv >= 7 ? 1.5 : lv >= 5 ? 1.2 : 0.9;
+    fx.cashBurst(x, y, power, FX.cash.bills + (lv >= 6 ? 4 : 0), FX.cash.coins + lv);
+  }
+
+  /* ---- 콤보 팝업: 2 COMBO! / 3 COMBO! … ---- */
   if (S.combo >= 2 && !feverJustStarted) {
-    const label = S.combo >= 5 ? `FEVER! ×${S.combo}` : S.combo >= 4 ? `AMAZING! ×${S.combo}` : S.combo >= 3 ? "GREAT!" : "2 COMBO!";
+    const label = S.combo >= 5 ? `FEVER! ×${S.combo}` : `${S.combo} COMBO!`;
     bigBanner(clamp(x, W * 0.28, W * 0.72), Math.max(y - nb.r - 22, H * 0.3),
       label, S.combo >= 4 ? (themes.palette.gold || "#e0a11c") : (themes.palette.accent || "#e2703a"),
       25 + Math.min(S.combo, 6) * 2);
   }
 
-  /* ---- 손맛: 히트스톱 + 화면 흔들림 (금괴 이상) ---- */
+  /* ---- 손맛: 히트스톱 + 화면 흔들림 + 스케일 펀치 (금괴 이상) ---- */
   if (lv >= 4) {
     S.hitstop = Math.max(S.hitstop, lv >= 7 ? FX.hitstop.lv7 : FX.hitstop.lv4);
     const mag = lv >= 8 ? FX.shake.lv8 : lv >= 6 ? FX.shake.lv6 : FX.shake.lv4;
     S.shakeMag = Math.max(S.shakeMag, mag);
     S.shakeT = 1;
+    S.punch = Math.min(1.4, S.punch + (lv >= 7 ? 1.1 : 0.55));
   }
 
   sfx.merge(lv, S.combo);
@@ -381,9 +418,12 @@ function startFever() {
   if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.add("show");
   bigBanner(W / 2, H * 0.26, "🔥 FEVER TIME!", themes.palette.gold || "#e0a11c", 32);
   fx.burst(W / 2, H * 0.42, "#ffd75e", 18, 1.6);
+  fx.cashBurst(W / 2, H * 0.5, 1.4, 10, 16);
   sfx.fever();
   vibrate([18, 50, 18, 50, 30]);
-  toast("🔥 피버 타임! 8초간 머지 점수 2배");
+  toast(`🔥 피버 타임! ${FEVER.duration}초간 머지 수익 ${FEVER.scoreMult}배`);
+  S.punch = 1.2;
+  renderFever();
   const done = missions.onFever();
   if (done) completeMission(done);
 }
@@ -391,6 +431,7 @@ function startFever() {
 function endFever() {
   if (stage && stage.classList) stage.classList.remove("fever");
   if (elFeverBadge && elFeverBadge.classList) elFeverBadge.classList.remove("show");
+  renderFever();
 }
 
 function renderRank(info) {
@@ -429,6 +470,142 @@ function updateRank() {
 
 function updateMissionChip() {
   if (elMissionText) elMissionText.textContent = missions.label;
+}
+
+/* ------------------------------------------------------------
+   V3: 타임어택 — 카운트다운 · 구간 보너스 · 연장
+   ------------------------------------------------------------ */
+/** 남은 시간 표시 갱신(매 프레임 호출해도 문자열이 바뀔 때만 DOM 을 만진다) */
+let lastTimeText = null;
+function renderTime() {
+  const left = Math.max(0, timeAtk.left);
+  const txt = left.toFixed(1);
+  if (elTimeLeft && txt !== lastTimeText) { elTimeLeft.textContent = txt; lastTimeText = txt; }
+  if (elTimeFill && elTimeFill.style) elTimeFill.style.width = Math.round(timeAtk.ratio * 100) + "%";
+  const urgent = timeAtk.warn || S.timeUp;
+  if (elTimeCard && elTimeCard.classList) elTimeCard.classList.toggle("urgent", urgent);
+  if (elTimeFoot) {
+    elTimeFoot.textContent = timeAtk.ended ? "시간 종료"
+      : !timeAtk.running ? "드롭하면 시작"
+      : left <= TIME_ATTACK.warnAt ? "위험! 시간 연장"
+      : left <= TIME_ATTACK.rushAt ? "광고로 +20초"
+      : "+15초 보너스 노려요";
+  }
+  if (elQuickAd && elQuickAd.classList) elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen());
+}
+
+/** 피버 게이지 표시 */
+function renderFever() {
+  const on = fever.active;
+  if (elFeverFill && elFeverFill.style) elFeverFill.style.width = (on ? 100 : fever.pct) + "%";
+  if (elFeverPct) elFeverPct.textContent = on ? `×${FEVER.scoreMult}` : `${fever.pct}%`;
+  if (elFeverGauge && elFeverGauge.classList) elFeverGauge.classList.toggle("on", on || fever.gauge >= 0.66);
+  if (elFeverBadge && elFeverBadge.classList) {
+    elFeverBadge.classList.toggle("show", on);
+    if (on) elFeverBadge.textContent = `🔥 FEVER ×${FEVER.scoreMult} · ${fever.left.toFixed(1)}s`;
+  }
+}
+
+/** 자산 구간(1억·5억·10억·50억·100억) 돌파 → +15초 */
+function awardTimeBonuses() {
+  if (!timeAtk.running && !timeAtk.ended) return;
+  const hit = timeAtk.checkAsset(S.asset);
+  if (!hit.length) return;
+  for (const b of hit) {
+    timeAtk.add(b.sec);
+    bigBanner(W / 2, H * 0.36, `⏱️ +${b.sec}초 보너스!`, themes.palette.gold || "#e0a11c", 30);
+    fx.floatText(W / 2, H * 0.45, `${b.label} 돌파!`, themes.palette.accent || "#e2703a");
+    fx.confetti(W / 2, H * 0.38, themes.fxColors, 24, 1.15);
+    sfx.bonus();
+    vibrate([12, 30, 12]);
+    toast(`${b.label} 돌파! 시간 +${b.sec}초 보너스 🎉`);
+  }
+  renderTime();
+  flashTime();
+}
+
+function flashTime() {
+  if (!elTimeCard || !elTimeCard.classList) return;
+  elTimeCard.classList.add("bump");
+  setTimeout(() => elTimeCard.classList.remove("bump"), 380);
+}
+
+/** 시간 연장 — 아이템/광고/이어하기 공통. 종료 상태면 플레이도 재개한다. */
+function extendTime(sec, opts = {}) {
+  const num = Math.max(0, Number(sec) || 0);
+  timeAtk.add(num);
+  S.timeUp = false;
+  world.gameOver = false;
+  world.overTimer = 0;
+  closeModal(mdTimeUp);
+  bigBanner(W / 2, H * 0.3, `⏱️ +${num}초!`, themes.palette.accent || "#e2703a", 30);
+  fx.confetti(W / 2, H * 0.34, themes.fxColors, 26, 1.2);
+  fx.floatText(W / 2, H * 0.4, "GO GO GO!", themes.palette.gold || "#e0a11c");
+  sfx.bonus();
+  vibrate([14, 40, 18]);
+  renderTime();
+  updateHUD();
+  toast(opts.toast || `남은 시간 +${num}초! 이어서 달려요 🔥`);
+}
+
+/** 남은 시간 0 → 시간 종료 모달 */
+function endByTime() {
+  if (S.timeUp) return;
+  S.timeUp = true;
+  world.gameOver = true;
+  S.asset = recomputeAsset();
+  if (S.asset > S.best) { S.best = S.asset; saveBest(); }
+  updateHUD();
+  renderTime();
+  sfx.timeUp();
+  vibrate([30, 60, 30, 60, 40]);
+  const info = rankInfo(S.asset);
+  const ta = document.getElementById("timeAsset");
+  if (ta) ta.textContent = fmtWon(S.asset);
+  const tc = document.getElementById("timeCount");
+  if (tc) tc.textContent = world.bodies.length + "개";
+  const tr = document.getElementById("timeRank");
+  if (tr) tr.textContent = `${info.rank.emoji} ${info.rank.name}`;
+  const cnt = document.getElementById("timeUpCnt");
+  if (cnt) cnt.textContent = S.items.time;
+  toast("⏰ 시간 종료! 광고로 20초 더 달릴 수 있어요");
+  setTimeout(() => openModal(mdTimeUp), 320);
+}
+
+/** 시간 연장 아이템(⏱️ +15초) 사용 */
+function useTimeItem() {
+  sfx.unlock();
+  if (S.items.time <= 0) {
+    openShop("time");
+    toast("시간 연장 아이템이 없어요 — 광고로 20초 받을 수 있어요");
+    return false;
+  }
+  S.items.time -= 1;
+  refreshItemBadges();
+  const cnt = document.getElementById("timeUpCnt");
+  if (cnt) cnt.textContent = S.items.time;
+  extendTime(TIME_ATTACK.itemSec);
+  return true;
+}
+
+/** 모달이 떠 있는 동안은 시간이 흐르지 않는다 */
+function modalOpen() {
+  const list = [mdOver, mdShop, mdWin, mdTheme, mdTimeUp, mdAd];
+  for (const m of list) if (m && m.classList && m.classList.contains("show")) return true;
+  return false;
+}
+
+/** 보드가 위험선에 근접했는가(붉은 점멸·심박수 판정)
+ *  — 떨어지는 중인 블록은 제외하고, 자리가 잡힌 블록만 본다(physics 의 게임오버 판정과 같은 기준). */
+function dangerPressure() {
+  const dy = LOGIC.dangerPad;
+  let near = 0;
+  for (const b of world.bodies) {
+    if ((b.slow || 0) < 0.45) continue;
+    const d = (b.y - b.r) - dy;
+    if (d < FX.glow) near = Math.max(near, 1 - Math.max(0, d) / FX.glow);
+  }
+  return near > 0.55 || world.overTimer > 0.12;
 }
 
 function completeMission(m) {
@@ -512,6 +689,9 @@ function updateHUD() {
   updateRank();
   updateMissionChip();
   refreshItemBadges();
+  awardTimeBonuses();
+  renderTime();
+  renderFever();
 }
 
 function flashAsset() {
@@ -523,7 +703,12 @@ function flashAsset() {
 }
 
 function refreshItemBadges() {
-  const map = { bomb: ["cntBomb", "btnBomb"], undo: ["cntUndo", "btnUndo"], swap: ["cntSwap", "btnSwap"] };
+  const map = {
+    bomb: ["cntBomb", "btnBomb"],
+    time: ["cntTime", "btnTime"],
+    undo: ["cntUndo", "btnUndo"],
+    swap: ["cntSwap", "btnSwap"],
+  };
   for (const k in map) {
     const cnt = S.items[k];
     const el = document.getElementById(map[k][0]);
@@ -617,12 +802,17 @@ function doSwap() {
 
 function itemPress(kind) {
   sfx.unlock();
-  if (world.gameOver && kind !== "undo") return;
+  /* 시간 아이템은 게임오버(시간 종료 포함) 상태에서도 쓸 수 있다 */
+  if (world.gameOver && kind !== "time") return;
+  if (kind === "time") {
+    useTimeItem();
+    return;
+  }
   if (kind === "bomb") {
     if (S.items.bomb <= 0) { openShop("bomb"); return; }
     S.itemMode = S.itemMode === "bomb" ? null : "bomb";
     refreshItemBadges();
-    if (S.itemMode === "bomb") toast("터뜨릴 곳을 탭하세요 💣");
+    if (S.itemMode === "bomb") toast("터뜨릴 곳을 탭하세요 🧨");
     return;
   }
   if (kind === "undo") {
@@ -685,6 +875,47 @@ function settle(result, onOk, onFail) {
   }
 }
 
+/** 리워드 광고 1회 시청 → 보상 지급.
+ *  · 실제 앱인토스: requestRewardedAd(unit) 이 Promise 를 돌려주면 그대로 동작한다.
+ *  · 웹/모의 모드(ECONOMY.mock): 짧은 모의 광고 오버레이를 보여준 뒤 지급한다. */
+function watchRewardedAd(unit, onGrant) {
+  sfx.unlock();
+  settle(
+    requestRewardedAd(unit),
+    () => {
+      if (ECONOMY.mock) showMockAd(onGrant);
+      else onGrant();
+    },
+    () => toast("광고를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요")
+  );
+}
+
+/** 웹 테스트용 모의 광고 — 3·2·1 카운트 뒤 보상 지급 */
+let mockAdTimer = null;
+function showMockAd(onDone) {
+  const el = document.getElementById("adCount");
+  openModal(mdAd);
+  renderTime();
+  let n = 3;
+  if (el) el.textContent = n;
+  sfx.ui();
+  clearTimeout(mockAdTimer);
+  const step = () => {
+    n -= 1;
+    if (n > 0) {
+      if (el) el.textContent = n;
+      sfx.tick();
+      mockAdTimer = setTimeout(step, 420);
+    } else {
+      closeModal(mdAd);
+      if (el) el.textContent = "3";
+      try { if (onDone) onDone(); } catch (e) { /* 보상 지급 실패가 게임을 멈추지 않게 */ }
+      renderTime();
+    }
+  };
+  mockAdTimer = setTimeout(step, 420);
+}
+
 /* ------------------------------------------------------------
    모달
    ------------------------------------------------------------ */
@@ -693,19 +924,33 @@ function closeModal(el) { if (el && el.classList) el.classList.remove("show"); }
 
 let shopTarget = "bomb";
 const ITEM_META = {
-  bomb: { emoji: "💣", title: "폭탄이 없어요", sub: "주변 블록을 한 번에 날려요. 세금 폭탄은 이걸로만 부술 수 있어요. 광고를 보거나 990원으로 충전할 수 있어요." },
+  bomb: { emoji: "🧨", title: "철거 폭탄이 없어요", sub: "주변 블록을 한 번에 날려요. 세금 폭탄은 이걸로만 부술 수 있어요. 광고를 보거나 990원으로 충전할 수 있어요." },
+  time: { emoji: "⏱️", title: "시간 연장이 없어요", sub: "남은 시간을 15초 늘려요. 광고를 보면 바로 20초를 더 받을 수 있어요." },
   undo: { emoji: "↩️", title: "되돌리기가 없어요", sub: "마지막 한 수를 취소해요. 광고를 보거나 990원으로 충전할 수 있어요." },
   swap: { emoji: "🔄", title: "블록 교체가 없어요", sub: "다음 블록을 다른 걸로 바꿔요. 광고를 보거나 990원으로 충전할 수 있어요." },
 };
 function openShop(kind) {
   shopTarget = kind;
-  const m = ITEM_META[kind];
+  const m = ITEM_META[kind] || ITEM_META.bomb;
   const em = document.getElementById("shopEmoji");
   const ti = document.getElementById("shopTitle");
   const su = document.getElementById("shopSub");
+  const ad = document.getElementById("btnShopAd");
+  const pay = document.getElementById("btnShopPay");
   if (em) em.textContent = m.emoji;
   if (ti) ti.textContent = m.title;
   if (su) su.textContent = m.sub;
+  if (ad) ad.textContent = kind === "time"
+    ? `📺 광고 보고 +${ECONOMY.timeAd.sec}초 받기`
+    : `📺 광고 보고 ${ECONOMY.rewardedAd.amount}개 받기`;
+  if (pay) {
+    const amount = kind === "time" ? ECONOMY.timePack.amount : ECONOMY.itemPack.amount;
+    pay.textContent = `💳 ${ECONOMY.itemPack.price}원에 ${amount}개 충전`;
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = "모의";
+    pay.appendChild(tag);
+  }
   openModal(mdShop);
 }
 
@@ -714,6 +959,7 @@ function startOver() {
   fx.clear();
   fever.reset();
   endFever();
+  timeAtk.reset();
   ranks.reset(0);
   missions.reset();
   specials.reset();
@@ -730,17 +976,26 @@ function startOver() {
   S.hitstop = 0;
   S.shakeT = 0;
   S.rockIncoming = false;
-  S.items = { bomb: 1, undo: 1, swap: 1 };
+  S.items = { bomb: 1, time: 1, undo: 1, swap: 1 };
+  S.timeUp = false;
+  S.urgent = false;
+  S.heartT = 0;
+  S.punch = 0;
+  lastTimeText = null;
+  if (stage && stage.classList) stage.classList.remove("urgent");
   refillQueue();
   takeNext();
   updateHUD();
   closeModal(mdOver);
   closeModal(mdWin);
   closeModal(mdShop);
+  closeModal(mdTimeUp);
+  closeModal(mdAd);
 }
 
 function endGame() {
   world.gameOver = true;
+  S.timeUp = false;
   S.asset = recomputeAsset();
   if (S.asset > S.best) { S.best = S.asset; saveBest(); }
   updateHUD();
@@ -1319,6 +1574,32 @@ function drawFeverOverlay() {
   g.addColorStop(1, `rgba(255,176,32,${0.10 + 0.10 * pulse + 0.08 * (1 - k)})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+
+  /* 황금빛 화면 테두리 */
+  ctx.lineWidth = 2.5 + 1.8 * pulse;
+  ctx.strokeStyle = `rgba(255,205,70,${0.55 + 0.35 * pulse})`;
+  ctx.shadowColor = "#ffc93c";
+  ctx.shadowBlur = 16 + 10 * pulse;
+  ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+  ctx.restore();
+}
+
+/** 남은 5초 · 위험선 근접 — 화면 가장자리 붉은 맥박 */
+function drawUrgentOverlay() {
+  const t = performance.now() / 1000;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 9.2);
+  ctx.save();
+  const g = ctx.createRadialGradient(
+    W / 2, H / 2, Math.min(W, H) * 0.36,
+    W / 2, H / 2, Math.max(W, H) * 0.72
+  );
+  g.addColorStop(0, "rgba(201,69,47,0)");
+  g.addColorStop(1, `rgba(201,69,47,${0.08 + 0.12 * pulse})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = 1.5 + 2 * pulse;
+  ctx.strokeStyle = `rgba(201,69,47,${0.35 + 0.45 * pulse})`;
+  ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
   ctx.restore();
 }
 
@@ -1337,12 +1618,21 @@ function render() {
   ctx.save();
   ctx.translate(ox, oy);
 
+  /* 스케일 펀치 — 고레벨 합체 순간 화면이 살짝 부풀었다 돌아온다 */
+  if (S.punch > 0) {
+    const k = 1 + 0.014 * S.punch;
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(k, k);
+    ctx.translate(-W / 2, -H / 2);
+  }
+
   drawDangerZone();
   drawDropGuide();
   for (const b of world.bodies) drawBlock(b);
   drawPreviewBlock();
   if (fever.active) drawFeverOverlay();
   fx.draw(ctx);
+  if (S.urgent) drawUrgentOverlay();
 
   ctx.restore();
 
@@ -1369,6 +1659,12 @@ const FIXED = 1 / 120;
 function frame(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
+
+  /* 타임어택 카운트다운 — 모달/게임오버 중에는 멈춘다 */
+  const paused = world.gameOver || S.timeUp || modalOpen();
+  if (!paused && timeAtk.running) {
+    if (timeAtk.update(raw) === "end") endByTime();
+  }
 
   /* 히트스톱: 짧게 시간을 멈춰 묵직한 타격감 */
   if (S.hitstop > 0) {
@@ -1402,10 +1698,30 @@ function frame(now) {
     }
   }
 
-  /* 화면 흔들림 감쇠 */
+  /* 화면 흔들림·스케일 펀치 감쇠 */
   if (S.shakeT > 0) {
     S.shakeT = Math.max(0, S.shakeT - raw * FX.shake.decay);
     if (S.shakeT === 0) S.shakeMag = 0;
+  }
+  if (S.punch > 0) S.punch = Math.max(0, S.punch - raw * 5.5);
+
+  /* 타임어택 HUD · 위기 연출(남은 5초 / 위험선 근접 → 붉은 점멸 + 심박수) */
+  renderTime();
+  renderFever();
+  const urgentNow = !world.gameOver && (timeAtk.warn || dangerPressure());
+  if (urgentNow !== S.urgent) {
+    S.urgent = urgentNow;
+    if (stage && stage.classList) stage.classList.toggle("urgent", urgentNow);
+  }
+  if (S.urgent) {
+    S.heartT -= raw;
+    if (S.heartT <= 0) {
+      sfx.heartbeat();
+      vibrate(16);
+      S.heartT = timeAtk.left <= 3 ? 0.40 : 0.62;
+    }
+  } else {
+    S.heartT = 0;
   }
 
   fx.update(raw, W, H);
@@ -1422,8 +1738,22 @@ function bind(id, type, fn) {
 }
 
 bind("btnBomb", "click", () => itemPress("bomb"));
+bind("btnTime", "click", () => itemPress("time"));
 bind("btnUndo", "click", () => itemPress("undo"));
 bind("btnSwap", "click", () => itemPress("swap"));
+
+/* 시간 종료 모달 */
+bind("btnTimeUpAd", "click", () => {
+  watchRewardedAd(ECONOMY.timeAd.unit, () => extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초 이어서 달려요 🔥` }));
+});
+bind("btnTimeUpItem", "click", () => useTimeItem());
+bind("btnTimeUpShare", "click", share);
+bind("btnTimeUpRestart", "click", startOver);
+
+/* 보드 위 긴급 광고 버튼 (남은 10초 이하) */
+bind("btnQuickAd", "click", () => {
+  watchRewardedAd(ECONOMY.timeAd.unit, () => extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초` }));
+});
 
 bind("btnRescue", "click", () => {
   sfx.unlock();
@@ -1434,11 +1764,7 @@ bind("btnRescue", "click", () => {
 });
 
 bind("btnRevive", "click", () => {
-  sfx.unlock();
-  settle(requestRewardedAd(ECONOMY.rewardedAd.unit), () => {
-    if (ECONOMY.mock) toast("프로토타입: 광고 없이 부활합니다");
-    rescue();
-  }, () => toast("광고를 불러오지 못했어요"));
+  watchRewardedAd(ECONOMY.rewardedAd.unit, () => rescue());
 });
 
 bind("btnShare", "click", share);
@@ -1447,20 +1773,32 @@ bind("btnWinShare", "click", share);
 bind("btnWinClose", "click", () => closeModal(mdWin));
 
 bind("btnShopAd", "click", () => {
-  settle(requestRewardedAd(ECONOMY.rewardedAd.unit), () => {
-    S.items[shopTarget] += ECONOMY.rewardedAd.amount;
+  if (shopTarget === "time") {
+    /* 시간은 아이템을 쌓지 않고 바로 +20초 — 가장 짧은 이탈 없는 연장 경로 */
+    watchRewardedAd(ECONOMY.timeAd.unit, () => {
+      closeModal(mdShop);
+      extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초` });
+    });
+    return;
+  }
+  watchRewardedAd(ECONOMY.rewardedAd.unit, () => {
+    S.items[shopTarget] = Math.min(9, (S.items[shopTarget] || 0) + ECONOMY.rewardedAd.amount);
     refreshItemBadges();
     closeModal(mdShop);
-    toast("광고 시청 완료 (+1)");
-  }, () => toast("광고를 불러오지 못했어요"));
+    toast(`광고 시청 완료 (+${ECONOMY.rewardedAd.amount})`);
+  });
 });
 
 bind("btnShopPay", "click", () => {
-  settle(requestPurchase(ECONOMY.itemPack.product, ECONOMY.itemPack.price), () => {
-    S.items[shopTarget] += ECONOMY.itemPack.amount;
+  const isTime = shopTarget === "time";
+  const pack = isTime ? ECONOMY.timePack : ECONOMY.itemPack;
+  settle(requestPurchase(pack.product, pack.price), () => {
+    S.items[shopTarget] = Math.min(9, (S.items[shopTarget] || 0) + pack.amount);
     refreshItemBadges();
+    const cnt = document.getElementById("timeUpCnt");
+    if (cnt) cnt.textContent = S.items.time;
     closeModal(mdShop);
-    toast("990원 결제 완료 (+3) · 모의 결제");
+    toast(`${pack.price}원 결제 완료 (+${pack.amount}) · 모의 결제`);
   }, () => toast("결제를 불러오지 못했어요"));
 });
 
@@ -1518,9 +1856,18 @@ function boot() {
 
 /* 개발/테스트용 핸들 — test/headless_test.py 와 브라우저 콘솔에서 사용 */
 window.__MERGE_GAME__ = {
-  S, LEVELS, LOGIC, world, fx, themes, ECONOMY, RANKS, FEVER, SPECIAL,
-  ranks, missions, fever, specials,
-  RankTracker, MissionCycle, FeverState, SpecialScheduler, rankInfo,
+  S, LEVELS, LOGIC, world, fx, themes, ECONOMY, RANKS, FEVER, SPECIAL, TIME_ATTACK,
+  ranks, missions, fever, specials, timeAtk,
+  RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo,
+  endByTime,
+  extendTime,
+  useTimeItem,
+  awardTimeBonuses,
+  renderTime,
+  renderFever,
+  watchRewardedAd,
+  showMockAd,
+  modalOpen,
   drop: (x01) => dropAt(x01),
   step: (dt) => world.step(dt, W, H),
   newGame: startOver,
