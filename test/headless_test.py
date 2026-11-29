@@ -905,6 +905,23 @@ check("디버그 조회 API(dump) · 예외 없음",
       "ab_assigned" in ctxTL.eval("window.__MERGE_GAME__.analytics.dump()") and not errors(ctxTL),
       str(errors(ctxTL))[:200])
 
+ctxWIN = new_engine(random_value=0.0)
+ctxWIN.eval("""
+  (function(){ var G = window.__MERGE_GAME__; var S = G.S;
+    S.bodies = [
+      {id: 880, level: 8, x: 150, y: 600, vx:0, vy:0, r:G.LEVELS[8].r, scale:1, pop:0, slow:1, dead:false},
+      {id: 881, level: 8, x: 190, y: 600, vx:0, vy:0, r:G.LEVELS[8].r, scale:1, pop:0, slow:1, dead:false}
+    ];
+  })();
+""")
+ctxWIN.eval("__frames(40);")
+win_ev = json.loads(ctxWIN.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
+check("승리(100억) → game_end reason=win 1회",
+      len(win_ev) == 1 and win_ev[0]["reason"] == "win" and win_ev[0]["won"] is True, str(win_ev))
+ctxWIN.eval("document.getElementById('btnWinClose')._l.click(); __drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+win_ev2 = json.loads(ctxWIN.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
+check("승리 후 시간 종료는 game_end 중복 기록 없음", len(win_ev2) == 1, str(win_ev2))
+
 print("\n=== 27. 990원 시간팩 영구 재고 · 재시작 잔량 보존 ===")
 ctxST = new_engine(random_value=0.0)
 ctxST.eval("__drop(0.5); __frames(10); window.__MERGE_GAME__.S.runItems.time = 0; document.getElementById('btnTime')._l.click(); __frames(2);")
