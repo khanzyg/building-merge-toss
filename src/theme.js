@@ -12,8 +12,8 @@
      themes.palette         // CSS 변수로도 주입됨
    ============================================================ */
 
-import { THEME, LEVELS, FX } from "./config.js?v=13";
-import { fetchJSON, loadImage } from "./util.js?v=13";
+import { THEME, LEVELS, FX } from "./config.js?v=14";
+import { fetchJSON, loadImage } from "./util.js?v=14";
 
 /** 테마 파일이 없어도 게임이 돌아가도록 하는 최소 기본값(이모지 블록) */const FALLBACK_THEME = {
   id: "fallback",

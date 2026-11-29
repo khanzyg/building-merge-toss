@@ -539,12 +539,13 @@ body::before{
 .chip-btn .dot.show{transform:scale(1);animation:dotPulse 1.2s ease-in-out infinite;}
 @keyframes dotPulse{0%,100%{opacity:1;}50%{opacity:.45;}}
 .std-flag{
-  align-self:flex-start;
   font-size:8.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink-2);
   background:rgba(63,143,106,.13);border:1px solid rgba(63,143,106,.30);
   padding:2px 7px;border-radius:999px;white-space:nowrap;
   max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
+.meta-row{display:flex;align-items:center;gap:5px;min-width:0;}
+.meta-row .std-flag{flex:1 1 auto;min-width:0;}
 .std-flag.out{
   color:var(--ink-2);background:rgba(201,69,47,.10);border-color:rgba(201,69,47,.28);
 }

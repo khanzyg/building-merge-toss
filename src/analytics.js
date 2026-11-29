@@ -13,7 +13,7 @@
    밸런스·키·한도는 전부 src/config.js 의 AB_TEST / ECONOMY 에서 온다.
    ============================================================ */
 
-import { AB_TEST } from "./config.js?v=13";
+import { AB_TEST } from "./config.js?v=14";
 
 export const AB_GROUPS = AB_TEST.groups;
 export const AB_DEFAULT = AB_TEST.default;

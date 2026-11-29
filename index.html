@@ -8,7 +8,7 @@
 <meta name="description" content="100억 건물주 만들기 — 종이접기 페이퍼 아트 머지 게임 (앱인토스 미니앱 대비 프로토타입)">
 <title>100억 건물주 만들기 · 페이퍼 아트</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
-<link rel="stylesheet" href="styles/app.css?v=13">
+<link rel="stylesheet" href="styles/app.css?v=14">
 </head>
 <body>
 <div id="app">
@@ -24,7 +24,6 @@
       <div class="hud-right">
         <div class="best"><span>👑 최고</span><b id="best">0원</b></div>
         <div class="hud-btns">
-          <span class="ab-chip" id="abTag">⏱ 60초 군</span>
           <button class="chip-btn icon" id="btnDaily" title="일일 보상">🎁<i class="dot" id="dailyDot"></i></button>
           <button class="chip-btn icon" id="btnRank" title="표준 랭킹">🏆</button>
           <button class="chip-btn" id="btnTheme" title="테마 바꾸기">🎨 <span>테마</span></button>
@@ -58,8 +57,11 @@
       <b class="fg-pct" id="feverPct">0%</b>
     </div>
 
-    <!-- 표준 랭킹 자격 (V3-1) — 무료 아이템만 쓴 판만 기록 -->
-    <div class="std-flag" id="stdFlag">🏆 표준 랭킹 도전 중 · 무료 아이템만 사용</div>
+    <!-- 표준 랭킹 자격 + A/B 군 (V3-1) -->
+    <div class="meta-row">
+      <span class="ab-chip" id="abTag">⏱ 60초 군</span>
+      <span class="std-flag" id="stdFlag">🏆 표준 랭킹 도전 중 · 무료 아이템만 사용</span>
+    </div>
   </header>
 
   <!-- ============ PLAYFIELD ============ -->
@@ -233,6 +235,6 @@
 <div class="toast" id="toast"></div>
 </div>
 
-<script type="module" src="src/main.js?v=13"></script>
+<script type="module" src="src/main.js?v=14"></script>
 </body>
 </html>

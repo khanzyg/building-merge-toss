@@ -14,14 +14,14 @@
             지폐·동전 파티클 · 남은 5초 심박수 경고 · 철거 폭탄(🧨)
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=13";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=13";
-import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=13";
-import { PhysicsWorld } from "./physics.js?v=13";
-import { Effects, bounceScale } from "./effects.js?v=13";
-import { AudioEngine } from "./audio.js?v=13";
-import { ThemeManager } from "./theme.js?v=13";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=13";
+import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
+import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=14";
+import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
+import { PhysicsWorld } from "./physics.js?v=14";
+import { Effects, bounceScale } from "./effects.js?v=14";
+import { AudioEngine } from "./audio.js?v=14";
+import { ThemeManager } from "./theme.js?v=14";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=14";
 
 /* ------------------------------------------------------------
    DOM
