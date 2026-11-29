@@ -14,7 +14,7 @@
 | 배포 | **https://khanzyg.github.io/building-merge-toss/** (GitHub Pages, `main` / root) |
 | 스택 | **HTML + CSS + 순수 ES Module. 빌드 없음. 의존성 0. CDN 0.** |
 | 실행 | `python3 -m http.server 8080` → `http://localhost:8080` |
-| 테스트 | `python3 test/headless_test.py` → `210/210 통과` |
+| 테스트 | `python3 test/headless_test.py` → `212/212 통과` |
 | 화풍 | 페이퍼 아트(종이접기) — 10단계 종이 메달 PNG + 건축 도면 보드 |
 | 진행 | **V3 타임어택** — 60초 카운트다운 · 구간 돌파 +15초 · 광고/아이템 연장 |
 | V3-1 | 초보자 **60/90초 A/B** · 첫 판 계측 · **시간권 영구 재고** · **광고 판당 1회** · 일일 보상 · 표준 랭킹(목업) |
