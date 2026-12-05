@@ -1591,3 +1591,16 @@
 }
 .lightbox__close:hover { background: #fff; transform: scale(1.06); }
 body.is-lightbox { overflow: hidden; }
+
+/* 선택지 카드(ASK) — 사진 4장을 앱처럼 2열 그리드로 */
+.bubble--ask .bubble__fig {
+  display: inline-block;
+  width: calc(50% - 6px);
+  margin: 8px 8px 0 0;
+  vertical-align: top;
+}
+.bubble--ask .bubble__fig:nth-of-type(2n) { margin-right: 0; }
+.bubble--ask .bubble__thumb,
+.bubble--ask .bubble__thumb img { width: 100%; max-width: 100%; }
+.bubble--ask .bubble__thumb img { max-height: none; background: #fff; }
+.bubble--ask .bubble__fig figcaption { font-size: 10.5px; line-height: 1.35; }

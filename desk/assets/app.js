@@ -527,6 +527,7 @@
   function bubbleExtra(m) {
     if (m.sticker || m.failed) return '';
     const t = String(m.text || '');
+    if (m.tag === 'ask') return ' bubble--ask';
     if (isMediaOnly(t)) return ' bubble--media';
     if (m.proxy) return ' bubble--proxy';
     if (m.tag === 'cmd' || m.tag === 'command' || (m.feedId && looksLikeCmd(t)) || (!m.feedId && false)) return ' bubble--cmd';
