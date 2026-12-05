@@ -417,6 +417,7 @@
       if (room.members.includes(agent)) html += typingHTML(agent);
     });
     scroller.innerHTML = html;
+    sizeFigures(scroller);
     if (options && options.keepScroll) {
       // 유지
     } else {
@@ -642,6 +643,22 @@
     if (!s) return false;
     const rest = s.replace(IMG_MD, '').replace(/\s+/g, '');
     return rest === '' && /!\[[^\]]*\]\(/.test(s);
+  }
+
+  /* 말풍선 안 사진 폭 — 말풍선은 긴 글에 맞춰 줄어드는(shrink-to-fit) 상자라
+     CSS %로는 사진이 글 폭에 갇힌다. 채팅 영역 폭을 재서 px로 정해 준다. */
+  function sizeFigures(root) {
+    const scroller = $('#chatScroller');
+    const wide = scroller ? scroller.clientWidth : (window.innerWidth - 40);
+    const base = Math.max(180, wide - 104);
+    $$('.bubble__fig', root || document).forEach((fig) => {
+      if (fig.classList.contains('bubble__fig--compact') || fig.closest('.bubble--ask') || fig.closest('.note__body')) {
+        fig.style.width = '';
+        return;
+      }
+      const cap = fig.closest('.bubble--media') ? 320 : 460;
+      fig.style.width = Math.min(cap, base) + 'px';
+    });
   }
 
   /* ---- 라이트박스 ---- */
@@ -1732,6 +1749,7 @@
     if (!ul) return;
     const list = Notes.sorted();
     ul.innerHTML = list.map(noteHTML).join('');
+    sizeFigures(ul);
     const empty = $('#notesEmpty');
     if (empty) empty.hidden = list.length > 0;
     const st = $('#notesState');
@@ -2384,6 +2402,7 @@
 
     window.addEventListener('resize', () => {
       $('#ctxMenu').hidden = true;
+      sizeFigures($('#chatScroller'));
     });
   }
 
@@ -2415,6 +2434,6 @@
     openRoom, openFriend, sendText, inviteMembers, kickMember, openEmoji, renderEmojiGrid,
     Connector, toggleTheme, setPin, checkPin,
     renderPanel, renderNotes, openNoteEditor, pollFeed, applyFeedRow, copyToClipboard, copyMessage, roomTitle,
-    richText, previewText, resolveMedia, openLightbox, closeLightbox, loadMediaMap, MEDIA
+    richText, previewText, resolveMedia, openLightbox, closeLightbox, loadMediaMap, MEDIA, sizeFigures
   };
 })();
