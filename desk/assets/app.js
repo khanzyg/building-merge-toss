@@ -323,9 +323,9 @@
     }
     $('#chatEmpty').hidden = true;
     $('#composer').style.display = '';
-    $('#chatTitle').innerHTML = `${room.members.length > 1 ? '<span class="chat__title-ico">👥</span>' : ''}${esc(roomTitle(room))}`;
+    $('#chatTitle').innerHTML = esc(roomTitle(room));
     $('#chatSub').textContent = roomKindLabel(room);
-    $('#membersMini').innerHTML = room.members.slice(0, 4).map((m) => avatarHTML(m, 22)).join('');
+    $('#membersMini').innerHTML = room.members.slice(0, 3).map((m) => avatarHTML(m, 22)).join('');
     chatEl.classList.toggle('is-group', room.members.length > 1);
 
     const list = Store.msgs[room.id] || [];
