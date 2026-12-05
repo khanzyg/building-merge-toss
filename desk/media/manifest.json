@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T18:12:04+09:00",
+ "updated": "2026-12-05T18:16:34+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -152,6 +152,14 @@
    "h": 1600,
    "bytes": 9152,
    "added": "2026-12-05 18:12:04"
+  },
+  "downloads/pickle-desk-live-media/01-live-1440.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/b5dd7fb230c5-01-live-1440.webp",
+   "src": "2026-12-05/b5dd7fb230c5-01-live-1440.webp",
+   "w": 1600,
+   "h": 1000,
+   "bytes": 80146,
+   "added": "2026-12-05 18:16:34"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
