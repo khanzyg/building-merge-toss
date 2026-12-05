@@ -1440,12 +1440,14 @@
 .bubble__fig {
   display: block;
   margin: 8px 0 2px;
+  width: min(460px, 80vw);   /* 뷰포트 기준 고정 폭 — 말풍선 shrink-to-fit 과 무관하게 */
   max-width: 100%;
 }
 .bubble__fig:first-child { margin-top: 0; }
 .bubble__fig:last-child { margin-bottom: 0; }
 .bubble__thumb {
   display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -1453,7 +1455,6 @@
   border-radius: 12px;
   overflow: hidden;
   line-height: 0;
-  max-width: 100%;
   box-shadow: 0 2px 10px rgba(16, 24, 40, .14);
   transition: transform var(--t) var(--spring), box-shadow var(--t-fast);
 }
@@ -1461,8 +1462,7 @@
 .bubble__thumb:active { transform: scale(.985); }
 .bubble__thumb img {
   display: block;
-  width: 460px;          /* 말풍선이 내용에 맞춰 줄어드는 계산에서 기준 폭 */
-  max-width: 100%;
+  width: 100%;
   height: auto;
   border-radius: 12px;
   background: #fff;
@@ -1476,8 +1476,8 @@
   white-space: normal;
   letter-spacing: -.1px;
 }
-.bubble__fig--compact { margin: 6px 0 0; }
-.bubble__fig--compact .bubble__thumb img { max-width: 100%; max-height: 84px; border-radius: 9px; }
+.bubble__fig--compact { width: min(180px, 44vw); margin: 6px 0 0; }
+.bubble__fig--compact .bubble__thumb img { max-height: 84px; object-fit: contain; }
 .bubble__fig--compact figcaption { display: none; }
 .note__body .bubble__fig { display: inline-block; margin: 4px 4px 0 0; }
 
@@ -1493,10 +1493,9 @@
   border: 0;
   box-shadow: none;
 }
-.bubble--media .bubble__thumb img { width: 320px; max-width: 100%; }
+.bubble--media .bubble__fig { width: min(320px, 78vw); }
 .bubble--media figcaption { display: none; }
 
-/* 아직 미러링 전인 사진 안내 */
 .bubble__miss {
   display: inline-flex;
   align-items: center;
