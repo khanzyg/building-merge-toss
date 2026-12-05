@@ -1461,10 +1461,9 @@
 .bubble__thumb:active { transform: scale(.985); }
 .bubble__thumb img {
   display: block;
-  width: auto;
+  width: 100%;
   height: auto;
   max-width: min(100%, 460px);
-  max-height: 520px;
   border-radius: 12px;
   background: #fff;
 }
@@ -1494,7 +1493,7 @@
   border: 0;
   box-shadow: none;
 }
-.bubble--media .bubble__thumb img { max-width: min(100%, 320px); max-height: 420px; }
+.bubble--media .bubble__thumb img { max-width: min(100%, 320px); }
 .bubble--media figcaption { display: none; }
 
 /* 아직 미러링 전인 사진 안내 */
@@ -1513,8 +1512,8 @@
 .bubble__miss i { font-style: normal; color: var(--text-3); font-size: 10.5px; }
 
 @media (max-width: 640px) {
-  .bubble__thumb img { max-height: 380px; }
-  .bubble--media .bubble__thumb img { max-height: 320px; }
+  .bubble__thumb img { max-width: 100%; }
+  .bubble--media .bubble__thumb img { max-width: min(100%, 280px); }
 }
 
 /* ---- 라이트박스 ---- */
