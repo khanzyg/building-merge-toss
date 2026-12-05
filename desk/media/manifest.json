@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T18:16:34+09:00",
+ "updated": "2026-12-05T19:51:30+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -160,6 +160,22 @@
    "h": 1000,
    "bytes": 80146,
    "added": "2026-12-05 18:16:34"
+  },
+  "kdp-coloring-studio/output/2026-12-05-quarter-bound/family-look-3books-quarter-bound.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/32e1f8877166-family-look-3books-quarter-bound.webp",
+   "src": "2026-12-05/32e1f8877166-family-look-3books-quarter-bound.webp",
+   "w": 1600,
+   "h": 933,
+   "bytes": 195746,
+   "added": "2026-12-05 19:51:29"
+  },
+  "kdp-coloring-studio/output/2026-12-05-quarter-bound/quarter-bound-luv2-artzoom.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/1ceae2fc86da-quarter-bound-luv2-artzoom.webp",
+   "src": "2026-12-05/1ceae2fc86da-quarter-bound-luv2-artzoom.webp",
+   "w": 1600,
+   "h": 1482,
+   "bytes": 282222,
+   "added": "2026-12-05 19:51:30"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
