@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T17:43:45+09:00",
+ "updated": "2026-12-05T18:10:17+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -120,6 +120,30 @@
    "h": 1600,
    "bytes": 79340,
    "added": "2026-12-05 17:43:45"
+  },
+  "work/wpp-logo/council-final-3books.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/3d3ee6ee76c3-council-final-3books.webp",
+   "src": "2026-12-05/3d3ee6ee76c3-council-final-3books.webp",
+   "w": 1600,
+   "h": 1039,
+   "bytes": 166082,
+   "added": "2026-12-05 18:10:16"
+  },
+  "work/wpp-logo/council-lockup-compare.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/29f22f5e152d-council-lockup-compare.webp",
+   "src": "2026-12-05/29f22f5e152d-council-lockup-compare.webp",
+   "w": 331,
+   "h": 1600,
+   "bytes": 35248,
+   "added": "2026-12-05 18:10:17"
+  },
+  "work/wpp-logo/council-extras-spread.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/4c36d7f8a223-council-extras-spread.webp",
+   "src": "2026-12-05/4c36d7f8a223-council-extras-spread.webp",
+   "w": 1600,
+   "h": 940,
+   "bytes": 63932,
+   "added": "2026-12-05 18:10:17"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
