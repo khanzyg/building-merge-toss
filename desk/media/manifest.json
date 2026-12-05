@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T18:10:17+09:00",
+ "updated": "2026-12-05T18:12:04+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -144,6 +144,14 @@
    "h": 940,
    "bytes": 63932,
    "added": "2026-12-05 18:10:17"
+  },
+  "work/wpp-logo/spine-trio-1to1.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/ce4cdc9c11c8-spine-trio-1to1.webp",
+   "src": "2026-12-05/ce4cdc9c11c8-spine-trio-1to1.webp",
+   "w": 126,
+   "h": 1600,
+   "bytes": 9152,
+   "added": "2026-12-05 18:12:04"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
