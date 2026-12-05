@@ -251,6 +251,18 @@
   <div class="emoji-pop__foot"><span id="emojiCount">0</span>개 · 클릭하면 바로 전송</div>
 </div>
 
+<!-- 🖼️ 사진 크게 보기 (라이트박스) -->
+<div class="lightbox" id="lightbox" hidden aria-hidden="true" role="dialog" aria-label="사진 크게 보기">
+  <div class="lightbox__stage">
+    <img id="lightboxImg" alt="">
+  </div>
+  <div class="lightbox__bar">
+    <span class="lightbox__cap" id="lightboxCap"></span>
+    <a class="lightbox__open" id="lightboxOpen" href="#" target="_blank" rel="noopener noreferrer">원본 열기</a>
+    <button class="lightbox__close" id="lightboxClose" type="button" aria-label="닫기">✕</button>
+  </div>
+</div>
+
 <!-- modal / drawer / toast roots -->
 <div class="modal-root" id="modalRoot"></div>
 <div class="drawer-root" id="drawerRoot"></div>

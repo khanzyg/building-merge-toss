@@ -299,9 +299,9 @@
     const m = Store.last(room.id);
     if (!m) return '대화를 시작해 보세요';
     if (m.from === 'system') return esc(m.text);
-    if (m.from === 'me') return `<span class="who">나:</span> ${m.sticker ? '이모티콘' : esc(short(m.text, 40))}`;
+    if (m.from === 'me') return `<span class="who">나:</span> ${m.sticker ? '이모티콘' : esc(previewText(m.text, 40))}`;
     const a = AI[m.from];
-    return `<span class="who">${esc(a ? a.name : m.from)}:</span> ${m.sticker ? '이모티콘' : esc(short(m.text, 40))}`;
+    return `<span class="who">${esc(a ? a.name : m.from)}:</span> ${m.sticker ? '이모티콘' : esc(previewText(m.text, 40))}`;
   }
   function shortUrl(u) { return u.replace('https://docs.google.com/spreadsheets/d/', '…/d/').slice(0, 48); }
   function short(t, n) { t = String(t || '').replace(/\n+/g, ' '); return t.length > n ? t.slice(0, n) + '…' : t; }
@@ -361,7 +361,7 @@
           <span class="chatrow__av" style="display:grid;place-items:center">${avatarHTML(h.msg.from === 'me' ? null : h.msg.from, 40)}</span>
           <span class="chatrow__body">
             <span class="chatrow__top"><span class="chatrow__name">${esc(roomTitle(h.room))}</span></span>
-            <span class="chatrow__preview">${esc(who)}: ${esc(short(h.msg.text, 44))}</span>
+            <span class="chatrow__preview">${esc(who)}: ${esc(previewText(h.msg.text, 44))}</span>
           </span>
           <span class="chatrow__side"><span class="chatrow__time">${listTime(h.msg.ts)}</span></span>
         </button>
@@ -438,7 +438,7 @@
             ${!m.pending ? `<span class="msg__time">${timeStr(m.ts)}</span>` : ''}
             <div class="bubble-wrap">
               ${proxyBadgeHTML(m)}
-              ${m.sticker ? stickerBubble(m) : `<div class="bubble${same ? '' : ' bubble--first'}${bubbleExtra(m)}">${linkify(m.text)}</div>`}
+              ${m.sticker ? stickerBubble(m) : `<div class="bubble${same ? '' : ' bubble--first'}${bubbleExtra(m)}">${richText(m.text)}</div>`}
               ${copyBtnHTML(m)}
             </div>
           </div>
@@ -458,7 +458,7 @@
     }
     const badge = proxyBadgeHTML(m);
     const bubble = m.sticker ? stickerBubble(m)
-      : `<div class="bubble${same ? '' : ' bubble--first'}${m.failed ? ' is-fail' : ''}${bubbleExtra(m)}">${m.failed ? `<span class="fail">${esc(m.failed)}</span>` : linkify(m.text)}</div>`;
+      : `<div class="bubble${same ? '' : ' bubble--first'}${m.failed ? ' is-fail' : ''}${bubbleExtra(m)}">${m.failed ? `<span class="fail">${esc(m.failed)}</span>` : richText(m.text)}</div>`;
     const copy = copyBtnHTML(m);
     const wrap = badge
       ? `<div class="bubble-wrap has-badge">${badge}<div class="bubble-row">${bubble}${copy}</div></div>`
@@ -527,17 +527,165 @@
   function bubbleExtra(m) {
     if (m.sticker || m.failed) return '';
     const t = String(m.text || '');
+    if (isMediaOnly(t)) return ' bubble--media';
     if (m.proxy) return ' bubble--proxy';
     if (m.tag === 'cmd' || m.tag === 'command' || (m.feedId && looksLikeCmd(t)) || (!m.feedId && false)) return ' bubble--cmd';
     if (m.from === 'me' && looksLikeCmd(t)) return ' bubble--cmd';
     return '';
   }
 
-  function linkify(t) {
+  /* ---------------------------------------------------------------- 🖼️ 이미지 미러링
+     폰에서 보낸 사진·뭉치가 만든 시안은 작업 공간 경로(work/…, attachments/…)로 대화에 남는다.
+     sync_mobile_feed.py 가 그 파일을 desk/media/ 로 올리고 media/manifest.json 에
+     경로→GitHub Pages URL 을 적어 두면, 여기서 말풍선 안 실제 <img> 로 바뀐다. */
+  const MEDIA = { map: {}, at: 0, busy: null };
+  const MEDIA_TTL = 5 * 60 * 1000;
+
+  function loadMediaMap(force) {
+    if (MEDIA.busy) return MEDIA.busy;
+    if (!force && MEDIA.at && Date.now() - MEDIA.at < MEDIA_TTL) return Promise.resolve(MEDIA.map);
+    const before = Object.keys(MEDIA.map).length;
+    MEDIA.busy = fetch('media/manifest.json?v=' + Math.floor(Date.now() / MEDIA_TTL), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.paths && typeof d.paths === 'object') { MEDIA.map = d.paths; MEDIA.at = Date.now(); }
+      })
+      .catch(() => { /* 첫 배포 전이면 아직 없음 */ })
+      .then(() => {
+        MEDIA.busy = null;
+        if (Object.keys(MEDIA.map).length !== before) afterMediaLoaded();
+        return MEDIA.map;
+      });
+    return MEDIA.busy;
+  }
+
+  function afterMediaLoaded() {
+    if (Store.ui.panel === 'chats') renderChat({ keepScroll: true });
+    if (Store.ui.panel === 'notes') renderNotes();
+  }
+
+  function mediaOf(src) {
+    const key = String(src || '').trim().replace(/^\.\//, '');
+    const hit = MEDIA.map[key];
+    if (!hit) return null;
+    return typeof hit === 'string' ? { url: hit } : hit;
+  }
+
+  function resolveMedia(src) {
+    const s = String(src || '').trim();
+    if (!s) return '';
+    if (/^(https?:|data:)/i.test(s)) return s;
+    const hit = mediaOf(s);
+    return hit && hit.url ? hit.url : '';
+  }
+
+  const IMG_MD = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+
+  function fileNameOf(p) {
+    const s = String(p || '').split(/[?#]/)[0].split('/').pop() || '';
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+
+  function imgFigureHTML(alt, src, compact) {
+    const url = resolveMedia(src);
+    const cap = String(alt || '').trim();
+    if (!url) {
+      return `<span class="bubble__miss" title="${esc(src)}">🖼️ ${esc(cap || fileNameOf(src))} <i>미러링 대기</i></span>`;
+    }
+    const meta = mediaOf(src) || {};
+    const dim = (meta.w && meta.h) ? ` width="${meta.w}" height="${meta.h}"` : '';
+    const cls = compact ? 'bubble__fig bubble__fig--compact' : 'bubble__fig';
+    return `<figure class="${cls}"><button class="bubble__thumb" type="button" data-lightbox="${esc(url)}"`
+      + ` data-caption="${esc(cap)}" aria-label="사진 크게 보기"><img src="${esc(url)}" alt="${esc(cap || '사진')}"`
+      + `${dim} loading="lazy" decoding="async"></button>`
+      + (cap ? `<figcaption>${esc(cap)}</figcaption>` : '') + '</figure>';
+  }
+
+  function inlineText(t) {
     return esc(t)
       .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/`([^`\n]+)`/g, '<code>$1</code>');
   }
+
+  /** 본문 렌더 — 마크다운 이미지(![캡션](경로|URL))는 실제 <img> 로, 나머지는 링크·코드 */
+  function richText(t, opt) {
+    const compact = !!(opt && opt.compact);
+    const s = String(t == null ? '' : t);
+    const parts = [];
+    let last = 0, m;
+    IMG_MD.lastIndex = 0;
+    while ((m = IMG_MD.exec(s))) {
+      parts.push({ kind: 'text', t: s.slice(last, m.index) });
+      parts.push({ kind: 'img', alt: m[1], src: m[2] });
+      last = m.index + m[0].length;
+    }
+    parts.push({ kind: 'text', t: s.slice(last) });
+    // 이미지 앞뒤 줄바꿈은 지워 figure 여백만 남긴다
+    parts.forEach((p, i) => {
+      if (p.kind !== 'img') return;
+      const prev = parts[i - 1], next = parts[i + 1];
+      if (prev && prev.kind === 'text') prev.t = prev.t.replace(/\n+$/, '');
+      if (next && next.kind === 'text') next.t = next.t.replace(/^\n+/, '');
+    });
+    return parts.map((p) => (p.kind === 'img' ? imgFigureHTML(p.alt, p.src, compact) : inlineText(p.t))).join('');
+  }
+
+  /** 목록·미리보기용 — 이미지 마크다운은 🖼️ 로 줄인다 */
+  function previewText(t, n) {
+    const s = String(t || '').replace(IMG_MD, ' 🖼️ ').replace(/\[silent\]/g, '').replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+
+  function isMediaOnly(t) {
+    const s = String(t || '').trim();
+    if (!s) return false;
+    const rest = s.replace(IMG_MD, '').replace(/\s+/g, '');
+    return rest === '' && /!\[[^\]]*\]\(/.test(s);
+  }
+
+  /* ---- 라이트박스 ---- */
+  function openLightbox(src, caption) {
+    const box = $('#lightbox');
+    if (!box) return;
+    const img = $('#lightboxImg');
+    img.src = src;
+    img.alt = caption || '사진';
+    $('#lightboxCap').textContent = caption || '';
+    const open = $('#lightboxOpen');
+    if (open) open.href = src;
+    box.hidden = false;
+    document.body.classList.add('is-lightbox');
+    requestAnimationFrame(() => box.classList.add('is-in'));
+    const close = $('#lightboxClose');
+    if (close) close.focus({ preventScroll: true });
+  }
+
+  function closeLightbox() {
+    const box = $('#lightbox');
+    if (!box || box.hidden) return;
+    box.classList.remove('is-in');
+    document.body.classList.remove('is-lightbox');
+    setTimeout(() => {
+      if (!box.classList.contains('is-in')) { box.hidden = true; $('#lightboxImg').removeAttribute('src'); }
+    }, 180);
+  }
+
+  document.addEventListener('click', (e) => {
+    const path = e.composedPath ? e.composedPath() : [];
+    const hit = path.find((n) => n.nodeType === 1 && n.matches && n.matches('[data-lightbox]'));
+    if (hit) {
+      e.preventDefault();
+      openLightbox(hit.getAttribute('data-lightbox'), hit.getAttribute('data-caption'));
+      return;
+    }
+    const t = e.target;
+    const onBackdrop = t && (t.id === 'lightbox' || t.id === 'lightboxBackdrop' || t.id === 'lightboxClose');
+    if (onBackdrop) closeLightbox();
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
 
   function scrollBottom(smooth) {
     const body = $('#chatBody');
@@ -984,6 +1132,7 @@
 
   async function pollFeed(force) {
     if (!Connector.hasRelay() || feedState.busy) return;
+    loadMediaMap();  // 새로 올라온 사진 목록도 같이 맞춰 둔다 (5분 캐시)
     feedState.busy = true;
     try {
       const r = await Connector.feed(feedState.lastId || '');
@@ -1567,7 +1716,7 @@
         <span class="note__title">${esc(n.title || '')}</span>
         <span class="note__time">${n.updated_at ? listTime(parseSheetTime(n.updated_at)) : ''}</span>
       </div>
-      ${body ? `<div class="note__body${noteIsCode(n) ? ' is-code' : ''}">${esc(body)}</div>` : ''}
+      ${body ? `<div class="note__body${noteIsCode(n) ? ' is-code' : ''}">${noteIsCode(n) ? esc(body) : richText(body, { compact: true })}</div>` : ''}
       <div class="note__acts">
         <button class="note__act note__act--copy" data-note-copy="${esc(n.id)}" type="button">복사</button>
         <button class="note__act" data-note-pin="${esc(n.id)}" type="button">${n.pinned ? '고정 해제' : '★ 고정'}</button>
@@ -2057,6 +2206,7 @@
     Store.load();
     Notes.load();
     loadFeedState();
+    loadMediaMap();
     startMungchiPoll();
     startFeedPoll();
     pollFeed();
@@ -2263,6 +2413,7 @@
     Store, S, Notes, feedState,
     openRoom, openFriend, sendText, inviteMembers, kickMember, openEmoji, renderEmojiGrid,
     Connector, toggleTheme, setPin, checkPin,
-    renderPanel, renderNotes, openNoteEditor, pollFeed, applyFeedRow, copyToClipboard, copyMessage, roomTitle
+    renderPanel, renderNotes, openNoteEditor, pollFeed, applyFeedRow, copyToClipboard, copyMessage, roomTitle,
+    richText, previewText, resolveMedia, openLightbox, closeLightbox, loadMediaMap, MEDIA
   };
 })();
