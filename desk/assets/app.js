@@ -650,7 +650,7 @@
   function sizeFigures(root) {
     const scroller = $('#chatScroller');
     const wide = scroller ? scroller.clientWidth : (window.innerWidth - 40);
-    const base = Math.max(180, wide - 104);
+    const base = Math.max(160, wide - 116);
     $$('.bubble__fig', root || document).forEach((fig) => {
       if (fig.classList.contains('bubble__fig--compact') || fig.closest('.bubble--ask') || fig.closest('.note__body')) {
         fig.style.width = '';

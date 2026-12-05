@@ -1440,8 +1440,7 @@
 .bubble__fig {
   display: block;
   margin: 8px 0 2px;
-  width: min(460px, 80vw);   /* 뷰포트 기준 고정 폭 — 말풍선 shrink-to-fit 과 무관하게 */
-  max-width: 100%;
+  width: min(460px, 80vw);   /* JS(sizeFigures)가 채팅 폭에 맞춰 px로 덮어쓴다 */
 }
 .bubble__fig:first-child { margin-top: 0; }
 .bubble__fig:last-child { margin-bottom: 0; }
