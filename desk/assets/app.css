@@ -1155,6 +1155,10 @@
   .panel { border-right: 0; }
   .panel__head { padding-left: 16px; }
   .chat { padding-bottom: env(safe-area-inset-bottom); }
+  .members-mini { display: none; }
+  .chat__head { padding: 8px 10px 8px 8px; min-height: 54px; }
+  .chat__title { font-size: 15px; }
+  .chat__meta { margin-top: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
