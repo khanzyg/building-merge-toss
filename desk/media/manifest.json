@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T10:51:46+09:00",
+ "updated": "2026-12-06T11:21:24+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -224,6 +224,30 @@
    "h": 1500,
    "bytes": 49434,
    "added": "2026-12-06 10:51:46"
+  },
+  "attachments/2026-12-06/IMG_7736-491f6c84c4794dacb2d5b3b65b605af9.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/07189ee8acd8-IMG_7736-491f6c84c4794dacb2d5b3b65b605af9.webp",
+   "src": "2026-12-06/07189ee8acd8-IMG_7736-491f6c84c4794dacb2d5b3b65b605af9.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 35362,
+   "added": "2026-12-06 11:21:24"
+  },
+  "work/wpp-logo/profile-tiktok-final-2026-12-06.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/ad8fad22abe8-profile-tiktok-final-2026-12-06.webp",
+   "src": "2026-12-06/ad8fad22abe8-profile-tiktok-final-2026-12-06.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 25876,
+   "added": "2026-12-06 11:21:24"
+  },
+  "work/wpp-logo/wpp-avatar-tiktok.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/cfb555bcec91-wpp-avatar-tiktok.webp",
+   "src": "2026-12-06/cfb555bcec91-wpp-avatar-tiktok.webp",
+   "w": 1024,
+   "h": 1024,
+   "bytes": 11400,
+   "added": "2026-12-06 11:21:24"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
