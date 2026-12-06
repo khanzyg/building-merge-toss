@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T23:21:41+09:00",
+ "updated": "2026-12-06T23:51:53+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -536,6 +536,38 @@
    "h": 1600,
    "bytes": 122078,
    "added": "2026-12-06 23:21:41"
+  },
+  "downloads/wpp-lv3-greenhouse/rework-compare-2nd.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/07c5ef16eabd-rework-compare-2nd.webp",
+   "src": "2026-12-06/07c5ef16eabd-rework-compare-2nd.webp",
+   "w": 1598,
+   "h": 1600,
+   "bytes": 420794,
+   "added": "2026-12-06 23:51:52"
+  },
+  "downloads/wpp-lv3-greenhouse/output/preview/cover-quarter-bound-front.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/30ebb5b3f1e5-cover-quarter-bound-front.webp",
+   "src": "2026-12-06/30ebb5b3f1e5-cover-quarter-bound-front.webp",
+   "w": 1227,
+   "h": 1600,
+   "bytes": 312428,
+   "added": "2026-12-06 23:51:52"
+  },
+  "downloads/wpp-lv3-greenhouse/output/preview/cover-preview.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/7bd2ef819ac4-cover-preview.webp",
+   "src": "2026-12-06/7bd2ef819ac4-cover-preview.webp",
+   "w": 1600,
+   "h": 1029,
+   "bytes": 203260,
+   "added": "2026-12-06 23:51:53"
+  },
+  "downloads/wpp-lv3-greenhouse/output/preview/interior-preview.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/e4b8738f69f0-interior-preview.webp",
+   "src": "2026-12-06/e4b8738f69f0-interior-preview.webp",
+   "w": 1600,
+   "h": 1499,
+   "bytes": 132066,
+   "added": "2026-12-06 23:51:53"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
