@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T23:51:53+09:00",
+ "updated": "2026-12-07T04:21:42+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -568,6 +568,38 @@
    "h": 1499,
    "bytes": 132066,
    "added": "2026-12-06 23:51:53"
+  },
+  "downloads/wpp-lv3-greenhouse/upscaled/030-botanical-sketchbook-and-magnifying-glass.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/f09277e7bb6d-030-botanical-sketchbook-and-magnifying-glass.webp",
+   "src": "2026-12-07/f09277e7bb6d-030-botanical-sketchbook-and-magnifying-glass.webp",
+   "w": 1171,
+   "h": 1600,
+   "bytes": 175328,
+   "added": "2026-12-07 04:21:41"
+  },
+  "browser/gumroad-3books-live-2026-12-07-005118.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/9d0921217e0c-gumroad-3books-live-2026-12-07-005118.webp",
+   "src": "2026-12-07/9d0921217e0c-gumroad-3books-live-2026-12-07-005118.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 49676,
+   "added": "2026-12-07 04:21:41"
+  },
+  "browser/kdp-lv1-previewer-2026-12-07-010021.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/479848b86db3-kdp-lv1-previewer-2026-12-07-010021.webp",
+   "src": "2026-12-07/479848b86db3-kdp-lv1-previewer-2026-12-07-010021.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 128226,
+   "added": "2026-12-07 04:21:41"
+  },
+  "browser/kdp-lv2-previewer-2026-12-07-2026-12-07-010628.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/6da95bf4d476-kdp-lv2-previewer-2026-12-07-2026-12-07-010628.webp",
+   "src": "2026-12-07/6da95bf4d476-kdp-lv2-previewer-2026-12-07-2026-12-07-010628.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 125976,
+   "added": "2026-12-07 04:21:42"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
