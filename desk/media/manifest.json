@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T23:52:31+09:00",
+ "updated": "2026-12-06T10:51:46+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -200,6 +200,30 @@
    "h": 1600,
    "bytes": 35914,
    "added": "2026-12-05 23:52:31"
+  },
+  "kdp-coloring-studio/samples/2026-12-06-marketing-assets/pin-01-01-tulip.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/ec5ab2371c28-pin-01-01-tulip.webp",
+   "src": "2026-12-06/ec5ab2371c28-pin-01-01-tulip.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 46170,
+   "added": "2026-12-06 10:51:46"
+  },
+  "kdp-coloring-studio/samples/2026-12-06-marketing-assets/pin-02-02-poppy.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/d8eee3525a1d-pin-02-02-poppy.webp",
+   "src": "2026-12-06/d8eee3525a1d-pin-02-02-poppy.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 52894,
+   "added": "2026-12-06 10:51:46"
+  },
+  "kdp-coloring-studio/samples/2026-12-06-marketing-assets/pin-03-03-violet.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/7626184f6f86-pin-03-03-violet.webp",
+   "src": "2026-12-06/7626184f6f86-pin-03-03-violet.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 49434,
+   "added": "2026-12-06 10:51:46"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
