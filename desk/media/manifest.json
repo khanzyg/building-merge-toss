@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T12:51:14+09:00",
+ "updated": "2026-12-06T13:48:22+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -272,6 +272,14 @@
    "h": 788,
    "bytes": 26390,
    "added": "2026-12-06 12:51:14"
+  },
+  "attachments/2026-12-06/camera-dec81f073e5743bb95c6175b1c6d7e42.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/cd5dfa7949bc-camera-dec81f073e5743bb95c6175b1c6d7e42.webp",
+   "src": "2026-12-06/cd5dfa7949bc-camera-dec81f073e5743bb95c6175b1c6d7e42.webp",
+   "w": 1200,
+   "h": 1600,
+   "bytes": 342720,
+   "added": "2026-12-06 13:48:22"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
