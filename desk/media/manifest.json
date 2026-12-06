@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T17:51:27+09:00",
+ "updated": "2026-12-06T19:51:39+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -384,6 +384,70 @@
    "h": 1600,
    "bytes": 81154,
    "added": "2026-12-06 17:51:27"
+  },
+  "attachments/2026-12-06/IMG_7743-414e926ea93943109f8862653974e610.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/d335a0737101-IMG_7743-414e926ea93943109f8862653974e610.webp",
+   "src": "2026-12-06/d335a0737101-IMG_7743-414e926ea93943109f8862653974e610.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 110146,
+   "added": "2026-12-06 19:51:37"
+  },
+  "attachments/2026-12-06/IMG_7744-dc6da509a65649379e3a6c8bd7807dee.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/7681e5d525a9-IMG_7744-dc6da509a65649379e3a6c8bd7807dee.webp",
+   "src": "2026-12-06/7681e5d525a9-IMG_7744-dc6da509a65649379e3a6c8bd7807dee.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 74142,
+   "added": "2026-12-06 19:51:37"
+  },
+  "attachments/2026-12-06/IMG_7745-3601291a355346dfaf914c5376c07851.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/c854e70f39a8-IMG_7745-3601291a355346dfaf914c5376c07851.webp",
+   "src": "2026-12-06/c854e70f39a8-IMG_7745-3601291a355346dfaf914c5376c07851.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 103854,
+   "added": "2026-12-06 19:51:37"
+  },
+  "downloads/wpp-lv1-rooms/rework-compare.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/dd0040a57a45-rework-compare.webp",
+   "src": "2026-12-06/dd0040a57a45-rework-compare.webp",
+   "w": 485,
+   "h": 1600,
+   "bytes": 106502,
+   "added": "2026-12-06 19:51:38"
+  },
+  "downloads/wpp-lv1-rooms/output/preview/cover-quarter-bound-front.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/e1dfb295a805-cover-quarter-bound-front.webp",
+   "src": "2026-12-06/e1dfb295a805-cover-quarter-bound-front.webp",
+   "w": 1577,
+   "h": 1600,
+   "bytes": 301106,
+   "added": "2026-12-06 19:51:38"
+  },
+  "downloads/wpp-lv1-rooms/output/preview/cover-preview.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/b5b855b09bcd-cover-preview.webp",
+   "src": "2026-12-06/b5b855b09bcd-cover-preview.webp",
+   "w": 1600,
+   "h": 802,
+   "bytes": 131552,
+   "added": "2026-12-06 19:51:39"
+  },
+  "downloads/wpp-lv1-rooms/output/preview/interior-preview.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/1560ab29d9ee-interior-preview.webp",
+   "src": "2026-12-06/1560ab29d9ee-interior-preview.webp",
+   "w": 1600,
+   "h": 1172,
+   "bytes": 90306,
+   "added": "2026-12-06 19:51:39"
+  },
+  "attachments/2026-12-06/camera-b1e3d4e18cdd4b69a8df9ddd845d8cd4.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/fa54cf008999-camera-b1e3d4e18cdd4b69a8df9ddd845d8cd4.webp",
+   "src": "2026-12-06/fa54cf008999-camera-b1e3d4e18cdd4b69a8df9ddd845d8cd4.webp",
+   "w": 1200,
+   "h": 1600,
+   "bytes": 178428,
+   "added": "2026-12-06 19:51:39"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
