@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T16:21:37+09:00",
+ "updated": "2026-12-06T16:51:44+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -336,6 +336,30 @@
    "h": 1200,
    "bytes": 162684,
    "added": "2026-12-06 16:21:37"
+  },
+  "downloads/magnific-probe-2026-12-06-v2/lv1/001-morning-espresso-bar-corner_up_lv1.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/ff75d71762db-001-morning-espresso-bar-corner_up_lv1.webp",
+   "src": "2026-12-06/ff75d71762db-001-morning-espresso-bar-corner_up_lv1.webp",
+   "w": 1548,
+   "h": 1600,
+   "bytes": 56638,
+   "added": "2026-12-06 16:51:44"
+  },
+  "downloads/magnific-probe-2026-12-06-v2/lv2/001-classic-motor-oil-change_up_lv2.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/5bc8ba6e7431-001-classic-motor-oil-change_up_lv2.webp",
+   "src": "2026-12-06/5bc8ba6e7431-001-classic-motor-oil-change_up_lv2.webp",
+   "w": 1171,
+   "h": 1600,
+   "bytes": 86564,
+   "added": "2026-12-06 16:51:44"
+  },
+  "downloads/magnific-probe-2026-12-06-v2/lv3/001-wrought-iron-conservatory-door-crop_up_lv3.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/19b279ae6311-001-wrought-iron-conservatory-door-crop_up_lv3.webp",
+   "src": "2026-12-06/19b279ae6311-001-wrought-iron-conservatory-door-crop_up_lv3.webp",
+   "w": 1171,
+   "h": 1600,
+   "bytes": 105314,
+   "added": "2026-12-06 16:51:44"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
