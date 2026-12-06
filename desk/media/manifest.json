@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T14:13:06+09:00",
+ "updated": "2026-12-06T16:21:37+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -304,6 +304,38 @@
    "h": 1600,
    "bytes": 293054,
    "added": "2026-12-06 14:13:06"
+  },
+  "browser/gumroad-storefront-2026-12-06-2026-12-06-152753.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/ff032c506f85-gumroad-storefront-2026-12-06-2026-12-06-152753.webp",
+   "src": "2026-12-06/ff032c506f85-gumroad-storefront-2026-12-06-2026-12-06-152753.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 21694,
+   "added": "2026-12-06 16:21:37"
+  },
+  "downloads/magnific-probe-2026-12-06/lv1/001-morning-espresso-bar-corner_raw.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/242afd339747-001-morning-espresso-bar-corner_raw.webp",
+   "src": "2026-12-06/242afd339747-001-morning-espresso-bar-corner_raw.webp",
+   "w": 1024,
+   "h": 1024,
+   "bytes": 61206,
+   "added": "2026-12-06 16:21:37"
+  },
+  "downloads/magnific-probe-2026-12-06/lv2/001-classic-motor-oil-change_raw.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/e789940fb96d-001-classic-motor-oil-change_raw.webp",
+   "src": "2026-12-06/e789940fb96d-001-classic-motor-oil-change_raw.webp",
+   "w": 896,
+   "h": 1200,
+   "bytes": 104222,
+   "added": "2026-12-06 16:21:37"
+  },
+  "downloads/magnific-probe-2026-12-06/lv3/001-wrought-iron-conservatory-door-crop_raw.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-06/48e19f5c1aa9-001-wrought-iron-conservatory-door-crop_raw.webp",
+   "src": "2026-12-06/48e19f5c1aa9-001-wrought-iron-conservatory-door-crop_raw.webp",
+   "w": 896,
+   "h": 1200,
+   "bytes": 162684,
+   "added": "2026-12-06 16:21:37"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
