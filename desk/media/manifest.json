@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T13:22:02+09:00",
+ "updated": "2026-12-07T15:23:43+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -760,6 +760,86 @@
    "h": 788,
    "bytes": 33494,
    "added": "2026-12-07 13:22:02"
+  },
+  "work/gumroad-1-2/shots/gumroad-storefront-5-final-2026-12-07-133101.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/6e269f697dd3-gumroad-storefront-5-final-2026-12-07-133101.webp",
+   "src": "2026-12-07/6e269f697dd3-gumroad-storefront-5-final-2026-12-07-133101.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 29730,
+   "added": "2026-12-07 15:23:41"
+  },
+  "attachments/2026-12-07/IMG_7761-5eaf1c07b1f24298983eaf34023532df.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/e2306a5736a8-IMG_7761-5eaf1c07b1f24298983eaf34023532df.webp",
+   "src": "2026-12-07/e2306a5736a8-IMG_7761-5eaf1c07b1f24298983eaf34023532df.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 38288,
+   "added": "2026-12-07 15:23:41"
+  },
+  "browser/coupang-qr-login-2026-12-07-2026-12-07-140000.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/01654ede21fe-coupang-qr-login-2026-12-07-2026-12-07-140000.webp",
+   "src": "2026-12-07/01654ede21fe-coupang-qr-login-2026-12-07-2026-12-07-140000.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 27462,
+   "added": "2026-12-07 15:23:42"
+  },
+  "attachments/2026-12-07/IMG_7762-23305fba4f9c4d9ea24d813975a8dc92.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/22b3cbb83d0f-IMG_7762-23305fba4f9c4d9ea24d813975a8dc92.webp",
+   "src": "2026-12-07/22b3cbb83d0f-IMG_7762-23305fba4f9c4d9ea24d813975a8dc92.webp",
+   "w": 620,
+   "h": 827,
+   "bytes": 55252,
+   "added": "2026-12-07 15:23:42"
+  },
+  "attachments/2026-12-07/IMG_7763-a5c41d6930bc4de79188d9f353cd8004.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/958c93423fef-IMG_7763-a5c41d6930bc4de79188d9f353cd8004.webp",
+   "src": "2026-12-07/958c93423fef-IMG_7763-a5c41d6930bc4de79188d9f353cd8004.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 49128,
+   "added": "2026-12-07 15:23:42"
+  },
+  "work/gumroad-council-2026-12-07/shots/06-storefront-7-products-2026-12-07.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/890ceeb9202c-06-storefront-7-products-2026-12-07.webp",
+   "src": "2026-12-07/890ceeb9202c-06-storefront-7-products-2026-12-07.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 75296,
+   "added": "2026-12-07 15:23:42"
+  },
+  "work/pinterest-pins-2026-12-07/pin-a-free-sample-1000x1500.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/de3c38f633bd-pin-a-free-sample-1000x1500.webp",
+   "src": "2026-12-07/de3c38f633bd-pin-a-free-sample-1000x1500.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 75648,
+   "added": "2026-12-07 15:23:42"
+  },
+  "work/pinterest-pins-2026-12-07/pin-b-bundle-1000x1500.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/75134000cf0f-pin-b-bundle-1000x1500.webp",
+   "src": "2026-12-07/75134000cf0f-pin-b-bundle-1000x1500.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 156428,
+   "added": "2026-12-07 15:23:42"
+  },
+  "work/pinterest-pins-2026-12-07/pin-c-book2-preview-1000x1500.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/183c1c510807-pin-c-book2-preview-1000x1500.webp",
+   "src": "2026-12-07/183c1c510807-pin-c-book2-preview-1000x1500.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 70942,
+   "added": "2026-12-07 15:23:42"
+  },
+  "work/pinterest-pins-2026-12-07/evidence/profile-after-2026-12-07.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/22e995d768da-profile-after-2026-12-07.webp",
+   "src": "2026-12-07/22e995d768da-profile-after-2026-12-07.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 73034,
+   "added": "2026-12-07 15:23:43"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
