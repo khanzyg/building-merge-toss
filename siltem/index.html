@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070B16">
+<meta name="robots" content="noindex">
+<title>실템로그 · 산 것만 모아둔 템</title>
+<meta property="og:title" content="실템로그 · 산 것만 모아둔 템">
+<meta property="og:description" content="생활·일본템 실사용 큐레이션. 직접 사서 써본 것만.">
+<meta property="og:image" content="https://khanzyg.github.io/building-merge-toss/siltem/og.jpg">
+<meta property="og:image:width" content="630">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary">
+<style>
+:root{
+  --cobalt:#1B3BE0;
+  --cobalt-light:#5A78FF;
+  --yellow:#FFD400;
+  --orange:#FF8A1F;
+  --ink:#070B16;
+  --card:#0E1526;
+  --line:rgba(255,255,255,.09);
+  --text:#F2F6FF;
+  --muted:#8FA0BE;
+  --r:18px;
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ink);color:var(--text);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100dvh;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Pretendard,system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse 92% 420px at 50% -48px,rgba(27,59,224,.36) 0%,rgba(27,59,224,.11) 46%,transparent 75%),
+    var(--ink);
+  color:var(--text);
+  letter-spacing:-.025em;
+  line-height:1.4;
+  overflow-x:hidden;
+  padding-bottom:calc(36px + env(safe-area-inset-bottom));
+}
+.noise{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  opacity:.035;
+  z-index:90;
+}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.notice{
+  width:100%;
+  background:rgba(255,212,0,.08);
+  border-bottom:1px solid rgba(255,212,0,.16);
+}
+.notice-in{
+  max-width:520px;
+  margin:0 auto;
+  padding:8px 16px 8px 13px;
+  border-left:3px solid var(--yellow);
+  font-size:11.5px;
+  line-height:1.45;
+  color:#EEF3FF;
+  letter-spacing:-.02em;
+}
+.wrap{
+  width:100%;
+  max-width:520px;
+  margin:0 auto;
+  padding:0 16px;
+}
+.hd{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 16px 12px;
+}
+.mascot{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  object-fit:cover;
+  display:block;
+  flex-shrink:0;
+  background:var(--card);
+  border:2px solid var(--cobalt-light);
+  box-shadow:0 0 0 3px rgba(27,59,224,.3),0 6px 18px rgba(27,59,224,.35);
+}
+.hd-copy{min-width:0}
+.hd-row{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.brand{
+  margin:0;
+  font-size:18px;
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:var(--text);
+  line-height:1.2;
+}
+.handle{
+  font-size:12px;
+  font-weight:600;
+  color:var(--cobalt-light);
+  letter-spacing:-.01em;
+}
+.slogan{
+  margin:2px 0 0;
+  font-size:12.5px;
+  color:var(--muted);
+  letter-spacing:-.02em;
+}
+.sec-hd{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  margin:6px 0 10px;
+}
+.sec-title{
+  margin:0;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:-.03em;
+  color:var(--text);
+}
+.sec-sub{
+  font-size:12px;
+  color:var(--muted);
+  letter-spacing:-.02em;
+}
+.bento{
+  display:grid;
+  grid-template-columns:1.14fr 1fr;
+  grid-template-rows:1fr 1fr;
+  gap:10px;
+  margin-bottom:14px;
+}
+.b-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  text-decoration:none;
+  color:var(--text);
+  border-radius:var(--r);
+  padding:13px 12px 12px;
+  background:linear-gradient(180deg,#101a30,#0C1424);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(27,59,224,.28);
+  overflow:hidden;
+  min-width:0;
+  transition:transform .16s cubic-bezier(.22,1,.36,1),opacity .5s cubic-bezier(.22,1,.36,1);
+}
+.b-card.hero{
+  grid-row:1 / span 2;
+  padding:15px 14px 14px;
+  background:linear-gradient(155deg,#2144EE 0%,#162A8A 50%,#0D163A 100%);
+  border:1.5px solid rgba(255,212,0,.82);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,212,0,.22),0 16px 34px -12px rgba(27,59,224,.58);
+}
+.b-card:active,.card:active,.more-btn:active{
+  transform:scale(.97);
+}
+.b-card:active,.card:active{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 2px var(--yellow),0 0 22px rgba(255,212,0,.35);
+}
+.b-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.b-ic{width:34px;height:34px;display:block;flex-shrink:0}
+.hero .b-ic{width:44px;height:44px}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  padding:3px 7px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:800;
+  line-height:1;
+  letter-spacing:-.01em;
+  background:rgba(255,212,0,.15);
+  color:var(--yellow);
+  border:1px solid rgba(255,212,0,.35);
+  white-space:nowrap;
+}
+.hero .badge{
+  background:var(--yellow);
+  color:var(--ink);
+  border-color:var(--yellow);
+}
+.b-mid{margin:8px 0}
+.hero .b-mid{margin:12px 0 auto}
+.b-hook{
+  margin:0;
+  font-size:13px;
+  font-weight:800;
+  line-height:1.3;
+  letter-spacing:-.03em;
+  color:var(--yellow);
+  word-break:keep-all;
+}
+.hero .b-hook{
+  font-size:16px;
+  line-height:1.32;
+  color:#FFF6B8;
+}
+.b-name{
+  margin:4px 0 0;
+  font-size:11.5px;
+  color:var(--muted);
+  line-height:1.32;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  word-break:keep-all;
+}
+.hero .b-name{color:rgba(242,246,255,.82);font-size:12.5px}
+.b-foot{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+  margin-top:8px;
+}
+.hero .b-foot{margin-top:14px;gap:6px}
+.unit-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:3px 10px;
+  border-radius:999px;
+  background:var(--yellow);
+  color:var(--ink);
+  font-size:20px;
+  font-weight:900;
+  line-height:1.15;
+  letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.b-card:not(.hero) .unit-pill{
+  font-size:13px;
+  padding:3px 8px;
+  letter-spacing:-.03em;
+}
+.hero .unit-pill{
+  font-size:23px;
+  padding:5px 12px;
+  box-shadow:0 6px 18px rgba(255,212,0,.28);
+}
+.b-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  gap:6px;
+  font-size:12px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.hero .b-meta{color:rgba(242,246,255,.84);font-size:12.5px}
+.b-price{font-weight:700;color:var(--text)}
+.go-ic{width:14px;height:14px;flex-shrink:0;opacity:.65}
+.sticky-bar{
+  position:sticky;
+  top:0;
+  z-index:30;
+  background:rgba(7,11,22,.82);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border-top:1px solid rgba(255,255,255,.05);
+  border-bottom:1px solid var(--line);
+  margin:4px 0 14px;
+}
+.chips{
+  display:flex;
+  gap:7px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  max-width:520px;
+  margin:0 auto;
+  padding:10px 16px;
+}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:7px 12px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:rgba(14,21,38,.92);
+  color:var(--text);
+  font:600 13px/1 inherit;
+  letter-spacing:-.025em;
+  cursor:pointer;
+  transition:transform .14s ease,opacity .2s ease;
+}
+.chip:active{transform:scale(.95)}
+.chip-n{
+  font-size:11px;
+  font-weight:700;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.chip[aria-pressed="true"]{
+  background:var(--yellow);
+  border-color:var(--yellow);
+  color:var(--ink);
+  font-weight:800;
+}
+.chip[aria-pressed="true"] .chip-n{color:rgba(7,11,22,.72)}
+.list-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  margin:0 0 10px;
+}
+.list-head.is-hidden{display:none}
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.cat-hd{
+  display:none;
+  align-items:baseline;
+  justify-content:space-between;
+  margin:14px 2px 2px;
+  padding-bottom:6px;
+  border-bottom:1px solid var(--line);
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:-.03em;
+  color:var(--text);
+}
+.cat-hd:first-child{margin-top:0}
+.cat-hd span{
+  font-size:12px;
+  font-weight:700;
+  color:var(--cobalt-light);
+  font-variant-numeric:tabular-nums;
+}
+.card{
+  position:relative;
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr);
+  column-gap:12px;
+  row-gap:11px;
+  align-items:start;
+  padding:15px 14px 14px;
+  border-radius:var(--r);
+  text-decoration:none;
+  color:var(--text);
+  background:linear-gradient(180deg,#101a30,#0C1424);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px -12px rgba(27,59,224,.26);
+  overflow:hidden;
+  transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s cubic-bezier(.22,1,.36,1);
+}
+.card.is-in{
+  transition:transform .16s cubic-bezier(.22,1,.36,1),opacity .5s cubic-bezier(.22,1,.36,1);
+}
+.reveal{opacity:0;transform:translateY(14px)}
+.reveal.is-in{opacity:1;transform:none}
+.c-num{
+  position:absolute;
+  right:10px;
+  bottom:-12px;
+  font-size:78px;
+  font-weight:900;
+  line-height:.9;
+  letter-spacing:-.05em;
+  font-variant-numeric:tabular-nums;
+  color:transparent;
+  -webkit-text-stroke:1.5px #F2F6FF;
+  opacity:.06;
+  pointer-events:none;
+  user-select:none;
+}
+.c-badge{
+  position:absolute;
+  top:11px;
+  right:11px;
+  z-index:2;
+}
+.c-ic-box{
+  width:44px;
+  height:44px;
+  border-radius:12px;
+  background:rgba(27,59,224,.14);
+  border:1px solid rgba(90,120,255,.22);
+  display:grid;
+  place-items:center;
+  position:relative;
+  z-index:1;
+}
+.c-ic{width:34px;height:34px;display:block}
+.c-body{min-width:0;position:relative;z-index:1}
+.card.has-badge .c-hook{padding-right:58px}
+.c-hook{
+  margin:0;
+  font-size:16px;
+  font-weight:800;
+  line-height:1.32;
+  letter-spacing:-.035em;
+  color:var(--yellow);
+  word-break:keep-all;
+}
+.c-name{
+  margin:4px 0 0;
+  font-size:12.5px;
+  font-weight:500;
+  line-height:1.38;
+  color:var(--muted);
+  word-break:keep-all;
+}
+.c-foot{
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  position:relative;
+  z-index:1;
+  padding-top:2px;
+}
+.c-price{
+  font-size:15px;
+  font-weight:800;
+  color:var(--text);
+  letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+}
+.c-ship{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  letter-spacing:-.02em;
+}
+.list.mode-feat .card{display:none}
+.list.mode-feat .card.is-feat{display:grid;order:var(--fo)}
+.list.mode-all .cat-hd{display:flex}
+.list.mode-all .card{display:grid;order:0}
+.list.mode-pick .card{display:none}
+.list.mode-pick .card.is-pick{display:grid;order:var(--po)}
+.list.mode-cat .cat-hd.is-match{display:flex;margin-top:0}
+.list.mode-cat .card{display:none}
+.list.mode-cat .card.is-match{display:grid;order:0}
+.more-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  margin-top:14px;
+  padding:15px 16px;
+  border-radius:16px;
+  border:1px solid rgba(90,120,255,.42);
+  background:linear-gradient(180deg,rgba(27,59,224,.34),rgba(14,21,38,.94));
+  color:var(--text);
+  font:800 15px/1 inherit;
+  letter-spacing:-.03em;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px -12px rgba(27,59,224,.45);
+  transition:transform .16s cubic-bezier(.22,1,.36,1);
+}
+.more-btn.is-hidden{display:none}
+.ft{
+  margin-top:34px;
+  padding-top:18px;
+  border-top:1px solid var(--line);
+  font-size:11.5px;
+  line-height:1.6;
+  color:var(--muted);
+  letter-spacing:-.02em;
+}
+.ft p{margin:0 0 6px}
+.ft-notice{
+  padding:9px 11px;
+  border-radius:10px;
+  background:rgba(255,212,0,.07);
+  border-left:3px solid var(--yellow);
+  color:#E6ECFF;
+  margin-bottom:12px !important;
+}
+.ft-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:6px 12px;
+  color:rgba(143,160,190,.82);
+}
+@media (prefers-reduced-motion:reduce){
+  .reveal,.b-card,.card,.chip,.more-btn{
+    opacity:1 !important;
+    transform:none !important;
+    transition:none !important;
+  }
+}
+@media (max-width:359px){
+  .bento{gap:8px}
+  .hero .unit-pill{font-size:20px}
+  .unit-pill{font-size:18px}
+}
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <symbol id="ic-go" viewBox="0 0 16 16">
+      <path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-bath" viewBox="0 0 40 40">
+      <path d="M7 22h26v4a8 8 0 0 1-8 8H15a8 8 0 0 1-8-8v-4z" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M5 22h30" stroke="#5A78FF" stroke-width="2" stroke-linecap="round"/>
+      <path d="M12 34l-1.5 2.5M28 34l1.5 2.5" stroke="#5A78FF" stroke-width="2" stroke-linecap="round"/>
+      <path d="M14 17c0-2.5 2-2.5 2-5M20 16c0-2.5 2-2.5 2-5M26 17c0-2.5 2-2.5 2-5" fill="none" stroke="#FFD400" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="30" cy="11" r="2" fill="#FF8A1F"/>
+    </symbol>
+    <symbol id="ic-skin" viewBox="0 0 40 40">
+      <rect x="13" y="15" width="14" height="19" rx="4" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2"/>
+      <path d="M17 15v-4h6v4M20 11V7m-4 0h9l2 2" fill="none" stroke="#5A78FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M20 20c2.6 3.2 3.8 5 3.8 6.8a3.8 3.8 0 1 1-7.6 0c0-1.8 1.2-3.6 3.8-6.8z" fill="#FFD400" stroke="#FF8A1F" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-snack" viewBox="0 0 40 40">
+      <rect x="11" y="13" width="18" height="14" rx="7" transform="rotate(-24 20 20)" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2"/>
+      <path d="M10.5 24.5L5 24l3 5.5 2.5-5zM29.5 15.5L35 16l-3-5.5-2.5 5z" fill="#1B3BE0" fill-opacity=".4" stroke="#5A78FF" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16 15.5l4.5 9.5M21.5 14l4 8.5" stroke="#FFD400" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="29" cy="29" r="2" fill="#FF8A1F"/>
+    </symbol>
+    <symbol id="ic-kitchen" viewBox="0 0 40 40">
+      <path d="M15 14h10l2.5 16a4 4 0 0 1-4 4.5h-7a4 4 0 0 1-4-4.5L15 14z" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16 14V9.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V14" fill="#FF8A1F" fill-opacity=".85" stroke="#FFD400" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M13 24h14" stroke="#5A78FF" stroke-width="2" stroke-linecap="round"/>
+      <path d="M30 13c1.8 2.2 2.5 3.3 2.5 4.4a2.5 2.5 0 1 1-5 0c0-1.1.7-2.2 2.5-4.4z" fill="#FFD400"/>
+    </symbol>
+    <symbol id="ic-winter" viewBox="0 0 40 40">
+      <path d="M7 22a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v1a6 6 0 0 1-6 6h-3.2a2.8 2.8 0 0 1-2.4-1.4L20 25.5l-1.4 2.1A2.8 2.8 0 0 1 16.2 29H13a6 6 0 0 1-6-6v-1z" fill="#1B3BE0" fill-opacity=".38" stroke="#5A78FF" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12.5 22.5c1 1.2 2.6 1.2 3.6 0M23.9 22.5c1 1.2 2.6 1.2 3.6 0" fill="none" stroke="#FFD400" stroke-width="2" stroke-linecap="round"/>
+      <path d="M15 12c0-2 1.6-2 1.6-4M20 11c0-2 1.6-2 1.6-4M25 12c0-2 1.6-2 1.6-4" fill="none" stroke="#FF8A1F" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-wear" viewBox="0 0 40 40">
+      <rect x="9" y="10" width="22" height="13" rx="5" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2"/>
+      <path d="M21 23v10a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2V21" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 16.5h16" stroke="#FFD400" stroke-width="2" stroke-linecap="round"/>
+      <path d="M24 31h3" stroke="#FF8A1F" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-travel" viewBox="0 0 40 40">
+      <rect x="10" y="15" width="20" height="17" rx="5" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2"/>
+      <path d="M15.5 15V9.5M24.5 15V9.5" stroke="#FFD400" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M21 19l-3.5 5h3l-1.5 4.5 4.5-6h-3L21 19z" fill="#FFD400" stroke="#FF8A1F" stroke-width="1.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-health" viewBox="0 0 40 40">
+      <g transform="rotate(-40 20 20)">
+        <rect x="14" y="8" width="12" height="24" rx="6" fill="#1B3BE0" fill-opacity=".35" stroke="#5A78FF" stroke-width="2"/>
+        <path d="M14 20h12v6a6 6 0 0 1-12 0v-6z" fill="#FFD400" stroke="#FF8A1F" stroke-width="1.8" stroke-linejoin="round"/>
+      </g>
+      <path d="M30 9v5M27.5 11.5h5" stroke="#FFD400" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+<svg class="noise" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+
+<aside class="notice" aria-label="쿠팡 파트너스 고지">
+  <div class="notice-in">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+</aside>
+
+<header class="wrap hd">
+  <img class="mascot" src="data:image/webp;base64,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" alt="실템로그 마스코트" width="48" height="48" decoding="async">
+  <div class="hd-copy">
+    <div class="hd-row">
+      <h1 class="brand">실템로그</h1>
+      <span class="handle">@siltem.log</span>
+    </div>
+    <p class="slogan">산 것만, 견딘 것만 적습니다.</p>
+  </div>
+</header>
+
+<section class="wrap" aria-labelledby="pick-hd">
+  <div class="sec-hd">
+    <h2 class="sec-title" id="pick-hd">오늘의 픽</h2>
+    <span class="sec-sub">오늘 스레드에 올린 셋</span>
+  </div>
+  <div class="bento" id="bento"></div>
+</section>
+
+<nav class="sticky-bar" aria-label="카테고리 필터">
+  <div class="chips" id="chips"></div>
+</nav>
+
+<main class="wrap">
+  <div class="list-head" id="list-head">
+    <h2 class="sec-title" id="list-title">지금 많이 누르는 것</h2>
+    <span class="sec-sub" id="list-count">12</span>
+  </div>
+  <div class="list mode-feat" id="list"></div>
+  <button type="button" class="more-btn" id="more-btn">전체 52개 펼치기</button>
+</main>
+
+<footer class="wrap ft">
+  <p class="ft-notice">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <p>가격·배송은 2026-12-08 확인 기준이라 바뀔 수 있어요.</p>
+  <div class="ft-row">
+    <span>© 2026 실템로그 · 사진·문구 무단 사용 금지</span>
+    <span>문의: DM</span>
+  </div>
+</footer>
+
+<script>
+(()=>{
+const ITEMS = [{"id":"v1","cat":"bath","name":"유노하나 입욕 파우더 400g","price":"29,560원","unit":"1회 약 1,850원","ship":"로켓배송","badge":"오늘의 픽","hook":"욕조 물이 우유색으로 바뀌는 순간","link":"https://link.coupang.com/a/jh9hBtkRkO"},{"id":"24","cat":"bath","name":"바스로망 입욕제 히노끼 600g","price":"9,700원","unit":"51% 할인","ship":"로켓배송","badge":"가성비","hook":"욕실이 잠깐 목욕탕이 됨","link":"https://link.coupang.com/a/jiahjDRMfA"},{"id":"28","cat":"bath","name":"도브 센서티브 모이스처라이징 바","price":"10,550원~","unit":"옵션별","ship":"판매자배송","badge":"","hook":"등드름 잦아들면 결국 이 비누로","link":"https://link.coupang.com/a/jiaoa4atxI"},{"id":"29","cat":"bath","name":"미국산 도브 뷰티바 + 거품망","price":"28,400원~","unit":"16개입 45,000원","ship":"판매자배송","badge":"","hook":"거품망까지 와서 하나로 끝","link":"https://link.coupang.com/a/jiapRT6244"},{"id":"23","cat":"bath","name":"펠리컨 코이스루오시리 힙케어솝 80g","price":"15,690원","unit":"15% 할인","ship":"해외직구 · 12/21 도착","badge":"","hook":"엉덩이 트러블엔 이 비누 (일본)","link":"https://link.coupang.com/a/jibGJATjZQ"},{"id":"1","cat":"skin","name":"비오레 오우치 de 에스테 클레이 폼 2개","price":"28,380원","unit":"개당 14,190원","ship":"판매자배송","badge":"","hook":"진흙이 피지는 당기고 수분은 남김","link":"https://link.coupang.com/a/jh9CemlfA4"},{"id":"2","cat":"skin","name":"도브 펄샤인 세안 폼 140g","price":"13,300원","unit":"","ship":"판매자배송","badge":"","hook":"세안폼이 이렇게 촉촉할 일이","link":"https://link.coupang.com/a/jh9FEHFh7c"},{"id":"31","cat":"skin","name":"아누아 PDRN 히알루론 수분크림 60ml+10ml","price":"25,800원","unit":"","ship":"판매자배송","badge":"","hook":"다음 날 아침 광, 이 크림 덕","link":"https://link.coupang.com/a/jiauf4D22C"},{"id":"19","cat":"skin","name":"멜라노 CC 엔자임 페이스 워시 4개","price":"27,500원","unit":"개당 6,875원","ship":"판매자배송","badge":"","hook":"톤 보정은 덤이고 세안이 본업","link":"https://link.coupang.com/a/jh91doTiiy"},{"id":"16","cat":"skin","name":"멘소래담 립 퐁듀 플럼 레드","price":"6,910원","unit":"10% 할인","ship":"로켓직구","badge":"","hook":"겨울 입술, 안 바르면 말이 안 나옴","link":"https://link.coupang.com/a/jh9X8fNGHQ"},{"id":"17","cat":"skin","name":"고바야시 발꿈치 크림 스틱 2개","price":"13,370원","unit":"13% 할인","ship":"로켓직구","badge":"","hook":"갈라지기 전에 미리 바르는 스틱","link":"https://link.coupang.com/a/jh9ZiJtqTc"},{"id":"32","cat":"skin","name":"요루 멜로우 나이트 샴푸+트리트먼트 (자스민 피그리프)","price":"43,000원","unit":"440ml+440ml","ship":"판매자배송","badge":"","hook":"향이 다음 날까지 남는 쪽","link":"https://link.coupang.com/a/jibXpRMVCC"},{"id":"33","cat":"skin","name":"요루 캄 나이트 리페어 세트 (일본직배송)","price":"42,500원","unit":"440ml+440ml","ship":"일본직배송","badge":"","hook":"밤에 진정되는 쪽, 캄","link":"https://link.coupang.com/a/jibZlxHrI4"},{"id":"34","cat":"skin","name":"요루 릴렉스 나이트 리페어 세트 (일본직배송)","price":"32,900원","unit":"4종 중 최저","ship":"일본직배송","badge":"최저가","hook":"같은 요루 중에 제일 쌈","link":"https://link.coupang.com/a/jib0dkGAW4"},{"id":"35","cat":"skin","name":"요루 딥 나이트 리페어 (베르가못 머스크)","price":"43,000원","unit":"440ml+440ml","ship":"판매자배송","badge":"","hook":"머스크 좋아하면 이쪽","link":"https://link.coupang.com/a/jib46Rm4s0"},{"id":"3","cat":"snack","name":"UHA 미각당 쟈바라 목캔디 7개","price":"16,330원","unit":"개당 2,333원","ship":"판매자배송","badge":"","hook":"목 아플 때 하루에 반 통씩 비움","link":"https://link.coupang.com/a/jh9H9jZEke"},{"id":"5","cat":"snack","name":"모리나가 시오카라멜 6개","price":"13,380원","unit":"개당 2,230원","ship":"판매자배송","badge":"","hook":"단 거 질릴 때 먹는 소금카라멜","link":"https://link.coupang.com/a/jh9LlY4RBk"},{"id":"6","cat":"snack","name":"쿠라콘 시오콘부 130g","price":"9,900원","unit":"27% 할인","ship":"판매자배송","badge":"","hook":"밥 위에 올려도 되고 그냥도 됨","link":"https://link.coupang.com/a/jh9Mo9e0vQ"},{"id":"8","cat":"snack","name":"메이지 다케노코 마을 10개","price":"25,290원","unit":"개당 2,529원","ship":"판매자배송","badge":"","hook":"죽에 하나, 커피에 하나","link":"https://link.coupang.com/a/jh9OpxqX0u"},{"id":"4","cat":"snack","name":"무쿠미 레몬 드링크 155ml 24개","price":"40,440원","unit":"개당 1,685원","ship":"판매자배송","badge":"","hook":"술 마신 다음 날 아침에 하나","link":"https://link.coupang.com/a/jh9JIuUFhc"},{"id":"25","cat":"snack","name":"카토 시오 토마토 아메","price":"1,400원~","unit":"3개 5,630원","ship":"판매자배송","badge":"","hook":"처음엔 이상하다가 자꾸 손감","link":"https://link.coupang.com/a/jiajiYCHmu"},{"id":"26","cat":"snack","name":"유하미카쿠토 시오 아주끼 (팥맛)","price":"2,690원~","unit":"2개 5,120원","ship":"판매자배송","badge":"","hook":"팥맛 캔디, 확실히 어른 입맛","link":"https://link.coupang.com/a/jiakLmGkjl"},{"id":"15","cat":"snack","name":"류카쿠산 클래시스 블루베리 목캔디 3팩","price":"15,620원","unit":"","ship":"판매자배송","badge":"","hook":"블루베리라 애들도 먹음","link":"https://link.coupang.com/a/jh9W36dnJQ"},{"id":"18","cat":"snack","name":"고바야시 브레스케어 레몬민트 25정","price":"5,450원","unit":"10% 할인","ship":"로켓직구","badge":"","hook":"입 냄새 급할 때 깨물어 먹는 알","link":"https://link.coupang.com/a/jh90hNSbv2"},{"id":"22","cat":"kitchen","name":"돈키호테 TKG 간장계란밥 소스 2개","price":"16,380원","unit":"10% 할인","ship":"로켓직구","badge":"","hook":"계란밥에 한 바퀴, 그게 다인데 맛있음","link":"https://link.coupang.com/a/jh98gXJQNV"},{"id":"27","cat":"kitchen","name":"테라오카 계란에 뿌리는 간장 150ml","price":"4,500원~","unit":"2개 7,500원","ship":"판매자배송","badge":"","hook":"일본식 계란밥은 이 간장으로","link":"https://link.coupang.com/a/jiamq2fbGe"},{"id":"14","cat":"kitchen","name":"가반 블랙 페퍼 굵은입자 420g","price":"18,350원","unit":"15% 할인","ship":"로켓직구","badge":"","hook":"통후추 갈아 쓰는 재미, 이게 있어야","link":"https://link.coupang.com/a/jh9V4jXrVs"},{"id":"12","cat":"kitchen","name":"모모야 안 매운 라유 110g 2개","price":"9,490원","unit":"16% 할인","ship":"로켓직구","badge":"","hook":"맵지 않은 라유, 계란 위에","link":"https://link.coupang.com/a/jh9Txgn8Me"},{"id":"v3","cat":"winter","name":"오늘하루 스팀 온열안대 50매","price":"15,880원","unit":"1매 318원","ship":"판매자로켓","badge":"오늘의 픽","hook":"눈 감고 20분, 이게 제일 싸게 먹힘","link":"https://link.coupang.com/a/jibNlSMNK8"},{"id":"v2","cat":"winter","name":"한경희 물멍 무드등 가습기 4L","price":"29,890원","unit":"33% 할인","ship":"로켓배송","badge":"오늘의 픽","hook":"무드등인 줄 알았는데 가습기, 침실용","link":"https://link.coupang.com/a/jiaxzD3XA4"},{"id":"7","cat":"winter","name":"란도린 패브릭 미스트 리필 640ml 2팩","price":"19,540원","unit":"팩당 9,770원","ship":"판매자배송","badge":"","hook":"이불 냄새 고민은 리필 2팩으로 끝","link":"https://link.coupang.com/a/jh9Nn831RA"},{"id":"10","cat":"winter","name":"란도린 패브릭 미스트 휴대용 40ml 6개","price":"24,460원","unit":"개당 4,077원","ship":"판매자배송","badge":"","hook":"가방에, 차에 하나씩 꽂아 둠","link":"https://link.coupang.com/a/jh9QGXBdSu"},{"id":"9","cat":"winter","name":"란도린 클래식 플로랄 방향제 220ml","price":"6,950원","unit":"","ship":"판매자배송","badge":"","hook":"화장실 하나는 이걸로 정리","link":"https://link.coupang.com/a/jh9PCYZSoK"},{"id":"13","cat":"winter","name":"레노아 아로마 비즈 화이트티 리필 1.04L","price":"19,000원","unit":"","ship":"판매자배송","badge":"","hook":"향 비즈 큰 통리필, 계속 쓰게 됨","link":"https://link.coupang.com/a/jh9UHPsgqO"},{"id":"11","cat":"winter","name":"케이프 스프레이 슈퍼하드 무향 2개","price":"19,200원","unit":"개당 9,600원","ship":"판매자배송","badge":"","hook":"무향이라 좋음, 머리는 안 흔들림","link":"https://link.coupang.com/a/jh9RMzAgSa"},{"id":"39","cat":"wear","name":"미즈노 기모 넥워머","price":"24,000원","unit":"","ship":"판매자배송","badge":"","hook":"출근길 목, 이거 하나로 끝","link":"https://link.coupang.com/a/jib9Cnq0NU"},{"id":"40","cat":"wear","name":"K2 세이프티 버닝 넥게이터","price":"13,900원","unit":"30% 할인","ship":"판매자배송","badge":"","hook":"이 가격이면 하나 더 사둠","link":"https://link.coupang.com/a/jicak41iUK"},{"id":"41","cat":"wear","name":"나이키 리버시블 클럽 플리스 넥워머","price":"35,990원","unit":"20% 할인","ship":"판매자배송","badge":"","hook":"뒤집어 쓰면 색이 바뀜","link":"https://link.coupang.com/a/jica4YdrBQ"},{"id":"38","cat":"wear","name":"몽벨 샤미즈 머플러 1118163","price":"43,000원","unit":"","ship":"판매자배송","badge":"","hook":"가볍고 따뜻함, 몽벨 머플러","link":"https://link.coupang.com/a/jib8NdQLqm"},{"id":"42","cat":"wear","name":"뉴발란스 경량 다운 패딩 NBNPFB9012","price":"124,900원","unit":"21% 할인","ship":"판매자배송","badge":"","hook":"경량인데 따뜻함, 출근용","link":"https://link.coupang.com/a/jicbW7uf8u"},{"id":"43","cat":"wear","name":"마르디 레오파드 크랙 스웻셔츠","price":"88,200원","unit":"10% 할인","ship":"판매자배송","badge":"","hook":"한 장으로 분위기가 바뀜","link":"https://link.coupang.com/a/jiccVx3LX2"},{"id":"44","cat":"wear","name":"르까프 르블론스 패딩 부츠","price":"49,310원","unit":"37% 할인","ship":"판매자배송","badge":"","hook":"눈 와도 발은 마름","link":"https://link.coupang.com/a/jicdSMgnIG"},{"id":"30","cat":"wear","name":"템퍼 메모리폼 신발깔창","price":"45,600원~","unit":"옵션별","ship":"판매자배송","badge":"","hook":"서서 일하는 날, 발이 버팀","link":"https://link.coupang.com/a/jiarMpmfS0"},{"id":"46","cat":"travel","name":"코드웨이 돼지코 220V→110V 2개","price":"8,800원","unit":"20% 할인","ship":"판매자배송","badge":"","hook":"일본 갈 때 이거 없으면 폰이 죽음","link":"https://link.coupang.com/a/jick4up4KG"},{"id":"47","cat":"travel","name":"오지렌 GaN 45W 멀티 어댑터","price":"21,900원","unit":"37% 할인","ship":"판매자배송","badge":"","hook":"45W 하나로 폰도 노트북도","link":"https://link.coupang.com/a/jiclWGeCXs"},{"id":"45","cat":"travel","name":"주파집 멀티탭 어댑터 AD500CP + 케이스","price":"45,900원","unit":"22% 할인","ship":"판매자배송","badge":"","hook":"콘센트 하나뿐인 방에서 네 명이 씀","link":"https://link.coupang.com/a/jicfwWwBSC"},{"id":"48","cat":"travel","name":"에가든 트래블러 카드지갑 (카키)","price":"25,090원","unit":"30% 할인","ship":"로켓배송","badge":"","hook":"공항에서 카드 꺼내기 편한 지갑","link":"https://link.coupang.com/a/jicy3cR9Yi"},{"id":"49","cat":"travel","name":"에가든 RFID 여권지갑 (카키)","price":"41,800원","unit":"29% 할인","ship":"로켓배송","badge":"","hook":"여권이랑 카드가 한 손에","link":"https://link.coupang.com/a/jicAUUX3qS"},{"id":"36","cat":"travel","name":"몽벨 지퍼 카드지갑 1133372","price":"49,900원","unit":"16% 할인","ship":"판매자배송","badge":"","hook":"동전까지 들어가는 지퍼 월렛","link":"https://link.coupang.com/a/jib7cKjYIe"},{"id":"37","cat":"travel","name":"몽벨 미니 코인 퍼스 1133374","price":"25,900원","unit":"35% 할인","ship":"판매자배송","badge":"","hook":"에어팟 넣기 딱 좋은 사이즈","link":"https://link.coupang.com/a/jib7XDf1MW"},{"id":"20","cat":"health","name":"이토한방제약 나이시다운 프리미엄 2개","price":"43,900원","unit":"60정 × 2","ship":"해외직구 · 12/28 도착","badge":"","hook":"숙한 날 저녁에 먹는 쪽","link":"https://link.coupang.com/a/jh92dEUi5c"},{"id":"21","cat":"health","name":"나우푸드 페이즈2 화이트 키드니빈 120정","price":"25,440원","unit":"21% 할인","ship":"로켓직구 · 12/10 도착","badge":"","hook":"탄수화물 많이 먹은 날, 이거","link":"https://link.coupang.com/a/jibKwBznvo"}];
+const CATS = [["all","전체","52"],["pick","오늘의 픽","3"],["bath","목욕·입욕","5"],["skin","씻고 바르는","10"],["snack","일본 간식","9"],["kitchen","주방·소스","4"],["winter","겨울 살림","7"],["wear","겨울 방한","8"],["travel","여행 소품","7"],["health","건강","2"]];
+const FEATURED = ["v1", "v3", "v2", "24", "4", "8", "7", "34", "46", "48", "39", "30"];
+const PICK_IDS = ["v3", "v1", "v2"];
+
+const byId = Object.fromEntries(ITEMS.map(x => [x.id, x]));
+const catMeta = Object.fromEntries(CATS.map(c => [c[0], {label:c[1], count:c[2]}]));
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const svgUse = (id, cls) => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+const bentoEl = document.getElementById("bento");
+bentoEl.innerHTML = PICK_IDS.map((id, i) => {
+  const it = byId[id];
+  if (!it) return "";
+  const isHero = i === 0;
+  const pill = it.unit ? `<span class="unit-pill">${esc(it.unit)}</span>` : "";
+  const badge = it.badge ? `<span class="badge">${esc(it.badge)}</span>` : "";
+  return `<a class="b-card${isHero ? " hero" : ""}" href="${esc(it.link)}" target="_blank" rel="nofollow sponsored noopener" aria-label="${esc(it.name)}">
+    <div class="b-top">${svgUse("ic-" + it.cat, "b-ic")}${badge}</div>
+    <div class="b-mid">
+      <p class="b-hook">${esc(it.hook)}</p>
+      <p class="b-name">${esc(it.name)}</p>
+    </div>
+    <div class="b-foot">
+      ${pill}
+      <div class="b-meta">
+        <span><strong class="b-price">${esc(it.price)}</strong>${isHero ? " · " + esc(it.ship) : ""}</span>
+        ${svgUse("ic-go", "go-ic")}
+      </div>
+    </div>
+  </a>`;
+}).join("");
+
+const chipsEl = document.getElementById("chips");
+chipsEl.innerHTML = CATS.map(([k, label, cnt], i) =>
+  `<button type="button" class="chip" data-cat="${k}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(label)}<span class="chip-n">${esc(cnt)}</span></button>`
+).join("");
+
+const listEl = document.getElementById("list");
+const listHead = document.getElementById("list-head");
+const listTitle = document.getElementById("list-title");
+const listCount = document.getElementById("list-count");
+const moreBtn = document.getElementById("more-btn");
+
+let lastCat = "";
+listEl.innerHTML = ITEMS.map((it, idx) => {
+  let hd = "";
+  if (it.cat !== lastCat) {
+    lastCat = it.cat;
+    const cm = catMeta[it.cat];
+    hd = `<h3 class="cat-hd" data-cat="${it.cat}">${esc(cm.label)}<span>${esc(cm.count)}</span></h3>`;
+  }
+  const fi = FEATURED.indexOf(it.id);
+  const pi = PICK_IDS.indexOf(it.id);
+  const num = String(idx + 1).padStart(2, "0");
+  const cls = ["card", "reveal"];
+  if (fi !== -1) cls.push("is-feat");
+  if (pi !== -1) cls.push("is-pick");
+  if (it.badge) cls.push("has-badge");
+  const style = (fi !== -1 ? `--fo:${fi};` : "") + (pi !== -1 ? `--po:${pi};` : "");
+  const badge = it.badge ? `<span class="badge c-badge">${esc(it.badge)}</span>` : "";
+  const priceRow = it.unit
+    ? `<span class="c-price">${esc(it.price)}</span><span class="unit-pill">${esc(it.unit)}</span>`
+    : `<span class="unit-pill">${esc(it.price)}</span>`;
+  return `${hd}<a class="${cls.join(" ")}"${style ? ` style="${style}"` : ""} href="${esc(it.link)}" target="_blank" rel="nofollow sponsored noopener" aria-label="${esc(it.name)}" data-cat="${it.cat}">
+    <span class="c-num" aria-hidden="true">${num}</span>
+    ${badge}
+    <div class="c-ic-box">${svgUse("ic-" + it.cat, "c-ic")}</div>
+    <div class="c-body">
+      <p class="c-hook">${esc(it.hook)}</p>
+      <p class="c-name">${esc(it.name)}</p>
+    </div>
+    <div class="c-foot">
+      ${priceRow}
+      <span class="c-ship">${esc(it.ship)}${svgUse("ic-go", "go-ic")}</span>
+    </div>
+  </a>`;
+}).join("");
+
+const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cards = Array.from(listEl.querySelectorAll(".card"));
+const catHds = Array.from(listEl.querySelectorAll(".cat-hd"));
+const chips = Array.from(chipsEl.querySelectorAll(".chip"));
+
+let io = null;
+if (!reduced && "IntersectionObserver" in window) {
+  io = new IntersectionObserver(entries => {
+    let n = 0;
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const el = e.target;
+      el.style.transitionDelay = Math.min(n++, 6) * 40 + "ms";
+      el.classList.add("is-in");
+      io.unobserve(el);
+    }
+  }, {rootMargin: "0px 0px -24px 0px", threshold: .05});
+}
+
+const syncReveal = () => {
+  const vh = window.innerHeight || 800;
+  let k = 0;
+  for (const el of cards) {
+    if (el.offsetParent === null) continue;
+    if (reduced || !io) {
+      el.classList.add("is-in");
+      continue;
+    }
+    if (el.classList.contains("is-in")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top < vh - 10) {
+      el.style.transitionDelay = Math.min(k++, 6) * 40 + "ms";
+      el.classList.add("is-in");
+      io.unobserve(el);
+    } else {
+      io.observe(el);
+    }
+  }
+};
+
+let expanded = false;
+let activeCat = "all";
+
+const applyView = () => {
+  listEl.classList.remove("mode-feat", "mode-all", "mode-pick", "mode-cat");
+  for (const el of cards) el.classList.remove("is-match");
+  for (const h of catHds) h.classList.remove("is-match");
+
+  if (activeCat === "all") {
+    if (expanded) {
+      listEl.classList.add("mode-all");
+      listHead.classList.add("is-hidden");
+      moreBtn.classList.add("is-hidden");
+    } else {
+      listEl.classList.add("mode-feat");
+      listHead.classList.remove("is-hidden");
+      listTitle.textContent = "지금 많이 누르는 것";
+      listCount.textContent = String(FEATURED.length);
+      moreBtn.classList.remove("is-hidden");
+    }
+  } else if (activeCat === "pick") {
+    listEl.classList.add("mode-pick");
+    listHead.classList.remove("is-hidden");
+    listTitle.textContent = "오늘의 픽";
+    listCount.textContent = "3";
+    moreBtn.classList.add("is-hidden");
+  } else {
+    listEl.classList.add("mode-cat");
+    listHead.classList.add("is-hidden");
+    moreBtn.classList.add("is-hidden");
+    for (const h of catHds) if (h.dataset.cat === activeCat) h.classList.add("is-match");
+    for (const el of cards) if (el.dataset.cat === activeCat) el.classList.add("is-match");
+  }
+
+  for (const ch of chips) {
+    ch.setAttribute("aria-pressed", ch.dataset.cat === activeCat ? "true" : "false");
+  }
+  syncReveal();
+};
+
+chipsEl.addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  activeCat = btn.dataset.cat;
+  applyView();
+});
+
+moreBtn.addEventListener("click", () => {
+  expanded = true;
+  activeCat = "all";
+  applyView();
+});
+
+document.addEventListener("touchstart", () => {}, {passive: true});
+applyView();
+})();
+</script>
+</body>
+</html>
