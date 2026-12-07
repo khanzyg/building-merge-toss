@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T15:23:43+09:00",
+ "updated": "2026-12-07T17:51:57+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -840,6 +840,30 @@
    "h": 788,
    "bytes": 73034,
    "added": "2026-12-07 15:23:43"
+  },
+  "work/wpp-lv1-promo-2026-12-07/out/pin-01-40-little-rooms-1000x1500.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/06065ffc98e7-pin-01-40-little-rooms-1000x1500.webp",
+   "src": "2026-12-07/06065ffc98e7-pin-01-40-little-rooms-1000x1500.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 90368,
+   "added": "2026-12-07 17:51:57"
+  },
+  "work/wpp-lv1-promo-2026-12-07/out/pin-02-look-inside-1000x1500.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/62c990a1f307-pin-02-look-inside-1000x1500.webp",
+   "src": "2026-12-07/62c990a1f307-pin-02-look-inside-1000x1500.webp",
+   "w": 1000,
+   "h": 1500,
+   "bytes": 80340,
+   "added": "2026-12-07 17:51:57"
+  },
+  "browser/aplus-wish-submitted-2026-12-07-173843.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/46dd102c4fbc-aplus-wish-submitted-2026-12-07-173843.webp",
+   "src": "2026-12-07/46dd102c4fbc-aplus-wish-submitted-2026-12-07-173843.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 31506,
+   "added": "2026-12-07 17:51:57"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
