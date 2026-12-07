@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T01:21:35+09:00",
+ "updated": "2026-12-08T01:52:00+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1128,6 +1128,22 @@
    "h": 1600,
    "bytes": 165296,
    "added": "2026-12-08 01:21:35"
+  },
+  "downloads/youtube-amazon-links/youtube-public-channel-links-2026-12-08-014317.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/bc9fbd9101e6-youtube-public-channel-links-2026-12-08-014317.webp",
+   "src": "2026-12-08/bc9fbd9101e6-youtube-public-channel-links-2026-12-08-014317.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 48212,
+   "added": "2026-12-08 01:52:00"
+  },
+  "kdp-jp-metadata-2026-12-08/kdp-bookshelf-both-updates-in-review-2026-12-08-014606.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/87306446e49e-kdp-bookshelf-both-updates-in-review-2026-12-08-.webp",
+   "src": "2026-12-08/87306446e49e-kdp-bookshelf-both-updates-in-review-2026-12-08-.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 41520,
+   "added": "2026-12-08 01:52:00"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
