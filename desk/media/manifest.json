@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T09:51:43+09:00",
+ "updated": "2026-12-07T11:51:51+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -704,6 +704,30 @@
    "h": 802,
    "bytes": 211542,
    "added": "2026-12-07 09:51:43"
+  },
+  "browser/youtube-shorts-list-2026-12-07-114554.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/7fa2cb76b425-youtube-shorts-list-2026-12-07-114554.webp",
+   "src": "2026-12-07/7fa2cb76b425-youtube-shorts-list-2026-12-07-114554.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 40054,
+   "added": "2026-12-07 11:51:50"
+  },
+  "browser/pinterest-board-3pins-2026-12-07-114528.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/c3260c7be4f8-pinterest-board-3pins-2026-12-07-114528.webp",
+   "src": "2026-12-07/c3260c7be4f8-pinterest-board-3pins-2026-12-07-114528.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 56916,
+   "added": "2026-12-07 11:51:51"
+  },
+  "attachments/2026-12-07/IMG_7757-d9326d7db2664eefb74018bc1e2c8696.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/f1fbf894db7b-IMG_7757-d9326d7db2664eefb74018bc1e2c8696.webp",
+   "src": "2026-12-07/f1fbf894db7b-IMG_7757-d9326d7db2664eefb74018bc1e2c8696.webp",
+   "w": 737,
+   "h": 1600,
+   "bytes": 41942,
+   "added": "2026-12-07 11:51:51"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
