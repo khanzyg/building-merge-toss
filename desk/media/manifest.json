@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T20:24:02+09:00",
+ "updated": "2026-12-07T22:52:06+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -880,6 +880,54 @@
    "h": 1600,
    "bytes": 119958,
    "added": "2026-12-07 20:24:02"
+  },
+  "browser/kmc-sms-form-2026-12-07-223230.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/3b8c4942e204-kmc-sms-form-2026-12-07-223230.webp",
+   "src": "2026-12-07/3b8c4942e204-kmc-sms-form-2026-12-07-223230.webp",
+   "w": 480,
+   "h": 800,
+   "bytes": 18632,
+   "added": "2026-12-07 22:52:06"
+  },
+  "browser/kmc-captcha-2-2026-12-07-223420.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/1ee0116299b2-kmc-captcha-2-2026-12-07-223420.webp",
+   "src": "2026-12-07/1ee0116299b2-kmc-captcha-2-2026-12-07-223420.webp",
+   "w": 480,
+   "h": 800,
+   "bytes": 18470,
+   "added": "2026-12-07 22:52:06"
+  },
+  "browser/siltem-instagram-profile-2026-12-07-224103.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/ce7e8ddde72d-siltem-instagram-profile-2026-12-07-224103.webp",
+   "src": "2026-12-07/ce7e8ddde72d-siltem-instagram-profile-2026-12-07-224103.webp",
+   "w": 1345,
+   "h": 455,
+   "bytes": 9862,
+   "added": "2026-12-07 22:52:06"
+  },
+  "browser/siltem-threads-profile-2026-12-07-224112.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/a3500281c15b-siltem-threads-profile-2026-12-07-224112.webp",
+   "src": "2026-12-07/a3500281c15b-siltem-threads-profile-2026-12-07-224112.webp",
+   "w": 999,
+   "h": 436,
+   "bytes": 10228,
+   "added": "2026-12-07 22:52:06"
+  },
+  "browser/kmc-captcha-3-2026-12-07-224327.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/d4d47af27a95-kmc-captcha-3-2026-12-07-224327.webp",
+   "src": "2026-12-07/d4d47af27a95-kmc-captcha-3-2026-12-07-224327.webp",
+   "w": 160,
+   "h": 50,
+   "bytes": 1512,
+   "added": "2026-12-07 22:52:06"
+  },
+  "browser/kmc-captcha-4-2026-12-07-224631.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-07/20f170d1b2ff-kmc-captcha-4-2026-12-07-224631.webp",
+   "src": "2026-12-07/20f170d1b2ff-kmc-captcha-4-2026-12-07-224631.webp",
+   "w": 160,
+   "h": 50,
+   "bytes": 1688,
+   "added": "2026-12-07 22:52:06"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
