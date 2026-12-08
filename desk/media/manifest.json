@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T10:21:53+09:00",
+ "updated": "2026-12-08T11:21:39+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1288,6 +1288,70 @@
    "h": 788,
    "bytes": 29086,
    "added": "2026-12-08 10:21:53"
+  },
+  "work/coupang-media/humidifier-nightstand-real.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/00135e1cb8e3-humidifier-nightstand-real.webp",
+   "src": "2026-12-08/00135e1cb8e3-humidifier-nightstand-real.webp",
+   "w": 1080,
+   "h": 1350,
+   "bytes": 85962,
+   "added": "2026-12-08 11:21:38"
+  },
+  "work/coupang-media/humidifier-nightstand-room.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/476add95ec88-humidifier-nightstand-room.webp",
+   "src": "2026-12-08/476add95ec88-humidifier-nightstand-room.webp",
+   "w": 1080,
+   "h": 1350,
+   "bytes": 88550,
+   "added": "2026-12-08 11:21:38"
+  },
+  "browser/siltem-live-dark-v2-2026-12-08-103227.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/4f7d348dc99b-siltem-live-dark-v2-2026-12-08-103227.webp",
+   "src": "2026-12-08/4f7d348dc99b-siltem-live-dark-v2-2026-12-08-103227.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 23802,
+   "added": "2026-12-08 11:21:39"
+  },
+  "browser/litt-ly-warmpagepress-live-2026-12-08-102553.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/8b3d8b718020-litt-ly-warmpagepress-live-2026-12-08-102553.webp",
+   "src": "2026-12-08/8b3d8b718020-litt-ly-warmpagepress-live-2026-12-08-102553.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 22174,
+   "added": "2026-12-08 11:21:39"
+  },
+  "work/siltem-comic/eyemask-4cut-1080x1440.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/651e90dee06f-eyemask-4cut-1080x1440.webp",
+   "src": "2026-12-08/651e90dee06f-eyemask-4cut-1080x1440.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 170740,
+   "added": "2026-12-08 11:21:39"
+  },
+  "browser/wpp-live-final-2026-12-08-104335.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/f6e1efb60ba7-wpp-live-final-2026-12-08-104335.webp",
+   "src": "2026-12-08/f6e1efb60ba7-wpp-live-final-2026-12-08-104335.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 18902,
+   "added": "2026-12-08 11:21:39"
+  },
+  "work/coupang-media/humidifier/D-final-iphone-nightstand.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/d36c2eca6863-D-final-iphone-nightstand.webp",
+   "src": "2026-12-08/d36c2eca6863-D-final-iphone-nightstand.webp",
+   "w": 928,
+   "h": 1152,
+   "bytes": 35646,
+   "added": "2026-12-08 11:21:39"
+  },
+  "work/littly-dm/littly-dm-2-automations-2026-12-08-110105.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/8fceb0018014-littly-dm-2-automations-2026-12-08-110105.webp",
+   "src": "2026-12-08/8fceb0018014-littly-dm-2-automations-2026-12-08-110105.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 34470,
+   "added": "2026-12-08 11:21:39"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
