@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T12:21:16+09:00",
+ "updated": "2026-12-08T12:51:27+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1368,6 +1368,22 @@
    "h": 1440,
    "bytes": 54722,
    "added": "2026-12-08 12:21:16"
+  },
+  "work/kdp-ads-hyungs-compare/stills/compare-3engines.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/bd86e1b2b891-compare-3engines.webp",
+   "src": "2026-12-08/bd86e1b2b891-compare-3engines.webp",
+   "w": 1400,
+   "h": 1494,
+   "bytes": 285290,
+   "added": "2026-12-08 12:51:27"
+  },
+  "work/siltem-10days/cards/png/day06/day06-01.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/fd8584608ec9-day06-01.webp",
+   "src": "2026-12-08/fd8584608ec9-day06-01.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 52158,
+   "added": "2026-12-08 12:51:27"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
