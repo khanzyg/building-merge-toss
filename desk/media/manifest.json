@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T15:51:51+09:00",
+ "updated": "2026-12-08T17:51:39+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1392,6 +1392,14 @@
    "h": 788,
    "bytes": 49932,
    "added": "2026-12-08 15:51:51"
+  },
+  "browser/aistudio-spend-cap-2026-12-08-172006.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-08/8a5155e3a8ae-aistudio-spend-cap-2026-12-08-172006.webp",
+   "src": "2026-12-08/8a5155e3a8ae-aistudio-spend-cap-2026-12-08-172006.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 31722,
+   "added": "2026-12-08 17:51:39"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
