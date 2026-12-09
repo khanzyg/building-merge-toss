@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T16:13:32+09:00",
+ "updated": "2026-12-09T16:43:33+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1192,6 +1192,14 @@
    "h": 788,
    "bytes": 26938,
    "added": "2026-12-09 16:13:32"
+  },
+  "work/siltem-deep-council-2026-12-09/out/littly-v2-mockup-final.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/721bf3b740ff-littly-v2-mockup-final.webp",
+   "src": "2026-12-09/721bf3b740ff-littly-v2-mockup-final.webp",
+   "w": 726,
+   "h": 1600,
+   "bytes": 52250,
+   "added": "2026-12-09 16:43:33"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
