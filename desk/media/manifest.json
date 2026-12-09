@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T20:14:40+09:00",
+ "updated": "2026-12-09T20:43:26+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1248,6 +1248,86 @@
    "h": 884,
    "bytes": 79024,
    "added": "2026-12-09 20:14:40"
+  },
+  "work/coupang-media/_12-10/veo/CMP_05_grok_vs_veo.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/6cf7399f1ed1-CMP_05_grok_vs_veo.webp",
+   "src": "2026-12-09/6cf7399f1ed1-CMP_05_grok_vs_veo.webp",
+   "w": 1280,
+   "h": 704,
+   "bytes": 63946,
+   "added": "2026-12-09 20:43:24"
+  },
+  "work/coupang-media/_12-10/veo/CMP_01_grok_vs_veo.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/0f157865e0cb-CMP_01_grok_vs_veo.webp",
+   "src": "2026-12-09/0f157865e0cb-CMP_01_grok_vs_veo.webp",
+   "w": 1325,
+   "h": 616,
+   "bytes": 51214,
+   "added": "2026-12-09 20:43:24"
+  },
+  "work/siltem-10days/cards/png/day01/day01-02.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/1ab36004be36-day01-02.webp",
+   "src": "2026-12-09/1ab36004be36-day01-02.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 31414,
+   "added": "2026-12-09 20:43:24"
+  },
+  "work/siltem-10days/cards/png/day01/day01-03.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/18ef498fd6fa-day01-03.webp",
+   "src": "2026-12-09/18ef498fd6fa-day01-03.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 26756,
+   "added": "2026-12-09 20:43:24"
+  },
+  "work/siltem-10days/cards/png/day01/day01-04.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/dc7e83d835bc-day01-04.webp",
+   "src": "2026-12-09/dc7e83d835bc-day01-04.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 45282,
+   "added": "2026-12-09 20:43:25"
+  },
+  "work/siltem-10days/cards/png/day01/day01-05.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/ab4b854f0be5-day01-05.webp",
+   "src": "2026-12-09/ab4b854f0be5-day01-05.webp",
+   "w": 1080,
+   "h": 1440,
+   "bytes": 31910,
+   "added": "2026-12-09 20:43:25"
+  },
+  "work/coupang-media/01-비오레-딥클레이/01_keyframes.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/974affdb41eb-01_keyframes.webp",
+   "src": "2026-12-09/974affdb41eb-01_keyframes.webp",
+   "w": 1600,
+   "h": 719,
+   "bytes": 71160,
+   "added": "2026-12-09 20:43:25"
+  },
+  "work/coupang-media/05-모리나가-소금카라멜/05_keyframes.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/81d00febc3b5-05_keyframes.webp",
+   "src": "2026-12-09/81d00febc3b5-05_keyframes.webp",
+   "w": 1600,
+   "h": 719,
+   "bytes": 140714,
+   "added": "2026-12-09 20:43:25"
+  },
+  "work/siltem-10days/out/insta/day01-2.0-set.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/07534dd70740-day01-2.0-set.webp",
+   "src": "2026-12-09/07534dd70740-day01-2.0-set.webp",
+   "w": 1600,
+   "h": 427,
+   "bytes": 38538,
+   "added": "2026-12-09 20:43:25"
+  },
+  "tool-results/covers-2.0.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/401c61e0b47c-covers-2.0.webp",
+   "src": "2026-12-09/401c61e0b47c-covers-2.0.webp",
+   "w": 1600,
+   "h": 853,
+   "bytes": 118746,
+   "added": "2026-12-09 20:43:26"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
