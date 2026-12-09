@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T15:13:08+09:00",
+ "updated": "2026-12-09T16:13:32+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1168,6 +1168,30 @@
    "h": 788,
    "bytes": 15428,
    "added": "2026-12-09 15:13:08"
+  },
+  "work/coupang-media/evidence/littly-redesign-2026-12-09.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/9fc935b2ec01-littly-redesign-2026-12-09.webp",
+   "src": "2026-12-09/9fc935b2ec01-littly-redesign-2026-12-09.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 24136,
+   "added": "2026-12-09 16:13:32"
+  },
+  "work/coupang-media/evidence/littly-banner-a-2026-12-09.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/0006733d6e4b-littly-banner-a-2026-12-09.webp",
+   "src": "2026-12-09/0006733d6e4b-littly-banner-a-2026-12-09.webp",
+   "w": 1200,
+   "h": 675,
+   "bytes": 119408,
+   "added": "2026-12-09 16:13:32"
+  },
+  "work/coupang-media/evidence/littly-final-top-2026-12-09.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/183861a8fd1d-littly-final-top-2026-12-09.webp",
+   "src": "2026-12-09/183861a8fd1d-littly-final-top-2026-12-09.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 26938,
+   "added": "2026-12-09 16:13:32"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
