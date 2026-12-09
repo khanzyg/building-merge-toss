@@ -1198,6 +1198,23 @@
 .copybtn.is-copied { background: var(--online); border-color: transparent; color: #fff; }
 .copybtn svg { width: 14px; height: 14px; fill: currentColor; }
 @media (hover: none) { .copybtn { opacity: .8; transform: none; } }
+
+/* ---- 전달 실패 → 다시 보내기 (내 말풍선 아래) ---- */
+.undeliv {
+  margin-top: 4px;
+  align-self: flex-end;
+  padding: 4px 9px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #b3261e;
+  background: rgba(211, 47, 47, .1);
+  border: 1px solid rgba(211, 47, 47, .35);
+  cursor: pointer;
+}
+.undeliv:hover { background: rgba(211, 47, 47, .18); }
+html[data-theme="dark"] .undeliv { color: #ffb4a8; background: rgba(255, 138, 128, .12); border-color: rgba(255, 138, 128, .38); }
 @media (max-width: 900px) { .copybtn { opacity: .8; transform: none; width: 28px; height: 28px; font-size: 13px; } }
 
 /* 명령어 말풍선은 고정폭으로 (파워쉘에 그대로 붙여넣기) */

@@ -41,6 +41,23 @@
   }
   const withTimeout = (p, ms, label) => Promise.race([p, timeout(ms, label)]);
 
+  /* 앱스 스크립트·터널은 가끔 한 번씩 실패한다(쿼터·콜드스타트·ngrok 경고).
+     한 번 실패로 메시지를 통째로 잃지 않게 일시 오류는 두 번 더 시도한다. */
+  const RETRYABLE = new Set(['timeout', 'html', 'bad_json', 'network']);
+  async function withRetry(fn, tries) {
+    const n = tries || 3;
+    let last = null;
+    for (let i = 0; i < n; i++) {
+      try { return await fn(); } catch (e) {
+        last = e;
+        const retryable = e && (RETRYABLE.has(e.code) || e instanceof TypeError);
+        if (!retryable || i === n - 1) throw e;
+        await sleep(700 * Math.pow(2, i));
+      }
+    }
+    throw last;
+  }
+
   async function readJson(res) {
     const txt = await res.text();
     let data = null;
@@ -60,14 +77,22 @@
     if (!cfg.relayUrl) throw new Err('no_relay', '시트 연결이 아직 없어요');
     const url = cfg.relayUrl.trim();
     const body = JSON.stringify(Object.assign({ key: cfg.relayKey }, payload));
-    const res = await withTimeout(fetch(url, {
-      method: 'POST',
-      // Apps Script는 text/plain 본문을 사전요청 없이 받는다
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body,
-      redirect: 'follow'
-    }), ms || 25000, '시트');
-    return readJson(res);
+    return withRetry(async () => {
+      let res;
+      try {
+        res = await withTimeout(fetch(url, {
+          method: 'POST',
+          // Apps Script는 text/plain 본문을 사전요청 없이 받는다
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body,
+          redirect: 'follow'
+        }), ms || 25000, '시트');
+      } catch (e) {
+        if (e instanceof Err) throw e;
+        throw new Err('network', '시트에 닿지 못했어요 · 잠시 후 다시');
+      }
+      return readJson(res);
+    });
   }
 
   /* ---------- bridge direct ---------- */
@@ -94,6 +119,8 @@
     hasRelay,
     hasBridge,
     isLinked: () => hasRelay() || hasBridge(),
+    lastError: null,        // 마지막으로 실패한 연결 시각·이유 (앱이 상태 표시에 쓴다)
+    noteError(e) { this.lastError = e ? { at: Date.now(), code: e.code || '', message: e.message || String(e) } : null; return e; },
 
     /** 연결 상태 점검 */
     async ping() {

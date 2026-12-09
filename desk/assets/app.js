@@ -175,6 +175,7 @@
     fastPollUntil: 0,      // 메시지를 보낸 직후엔 4초 간격으로 확인
     waitHint: new Map(),   // agentId -> true (20초 지나도 대리 선점이 없을 때)
     conn: { relay: null, bridge: null },
+    lastConnAt: 0,
     mentionIndex: 0,
     mentionItems: []
   };
@@ -442,6 +443,7 @@
               ${m.sticker ? stickerBubble(m) : `<div class="bubble${same ? '' : ' bubble--first'}${bubbleExtra(m)}">${richText(m.text)}</div>`}
               ${copyBtnHTML(m)}
             </div>
+            ${m.undelivered ? `<button class="undeliv" data-retry="${esc(m.id)}" type="button" title="${esc(m.sendError || '시트에 전달하지 못했어요')}">전달 안 됨 · 다시 보내기</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -788,7 +790,7 @@
       S.typing.set('mungchi', Date.now());
       if (Store.ui.activeRoomId === room.id) { renderChat(); renderTypingBar(); }
     } catch (e) {
-      toast('뭉치에게 전달하지 못했어요 · ' + errText(e), 'warn');
+      markUndelivered(msg, e);
     }
   }
 
@@ -871,7 +873,7 @@
     updateReadMarks(room.id, false);
 
     const context = buildContext(room, text, isSticker);
-    await Promise.all(targets.map((id, i) => runAgent(room, id, context, i * 700)));
+    await Promise.all(targets.map((id, i) => runAgent(room, id, context, i * 700, myMsg)));
   }
 
   function buildContext(room, text, isSticker) {
@@ -883,7 +885,7 @@
     return lines.join('\n');
   }
 
-  async function runAgent(room, agentId, context, delay) {
+  async function runAgent(room, agentId, context, delay, srcMsg) {
     const a = AI[agentId];
     await sleep(delay || 0);
     if (!Store.room(room.id)) return;
@@ -917,7 +919,14 @@
     let pushed = false;
     try {
       if (a.kind === 'sheet') {
-        const sent = await Connector.askMungchi({ roomId: room.id, roomName, text: `${context ? '[' + context.slice(-1200) + ']\n' : ''}${contextNote(room)}`, mentions: '' });
+        let sent;
+        try {
+          sent = await Connector.askMungchi({ roomId: room.id, roomName, text: `${context ? '[' + context.slice(-1200) + ']\n' : ''}${contextNote(room)}`, mentions: '' });
+        } catch (sendErr) {
+          // 보낸 말이 시트에 못 들어갔다 — 말풍선을 "전달 안 됨"으로 바꾸고 스스로 다시 보낸다
+          if (srcMsg) markUndelivered(srcMsg, sendErr);
+          throw sendErr;
+        }
         S.fastPollUntil = Date.now() + 120000;
         // 20초 안에 대리 선점이 없으면 조용히 안내 — PC가 꺼져 있어도 본체가 5분 안에 봐요.
         const hintTimer = setTimeout(() => {
@@ -977,7 +986,99 @@
     if (e.code === 'no_relay' || e.code === 'not_linked') return '연결이 없어 답할 수 없어요 · ⚙ 설정에서 이어 주세요';
     if (e.code === 'timeout') return '시간이 너무 오래 걸려 멈췄어요';
     if (e.code === 'html') return 'PC 오피스가 웹 경고 페이지를 돌려줬어요 (ngrok) · 잠시 후 다시';
+    if (e.code === 'network') return '연결에 닿지 못했어요 · 잠시 후 다시';
     return e.message || '답을 받지 못했어요';
+  }
+
+  /* ------------------------------------------------------- 전달 실패 → 자동 재전송
+     예전에는 askMungchi 가 실패해도 내 말풍선이 그대로 남아 "보낸 것처럼" 보였고,
+     답장이 영영 오지 않았다. 이제는 말풍선에 「전달 안 됨」을 붙이고 스스로 다시 보낸다. */
+  function markUndelivered(msg, e) {
+    if (!msg) return;
+    msg.undelivered = true;
+    msg.undeliveredAt = Date.now();
+    msg.sendError = errText(e);
+    msg.sendTries = (msg.sendTries || 0) + 1;
+    Connector.noteError(e);
+    const rid = roomOfMsg(msg);
+    if (rid) Store.saveMsgs(rid);
+    if (rid && Store.ui.activeRoomId === rid) renderChat({ keepScroll: true });
+    renderChats();
+    updateConnPill();
+    toast('시트에 전달하지 못했어요 · 자동으로 다시 보냅니다', 'warn');
+  }
+
+  function roomOfMsg(msg) {
+    if (!msg) return null;
+    const ids = Object.keys(Store.msgs);
+    for (let i = 0; i < ids.length; i++) {
+      if ((Store.msgs[ids[i]] || []).indexOf(msg) >= 0) return ids[i];
+    }
+    return null;
+  }
+
+  function undeliveredList() {
+    const out = [];
+    Object.keys(Store.msgs).forEach((rid) => {
+      (Store.msgs[rid] || []).forEach((m) => {
+        if (m.from === 'me' && m.undelivered) out.push({ rid, m });
+      });
+    });
+    return out.sort((a, b) => (a.m.ts || 0) - (b.m.ts || 0));
+  }
+
+  const outbox = { busy: false, at: 0, timer: null };
+
+  async function retryOutbox(force) {
+    if (outbox.busy || !Connector.hasRelay()) return 0;
+    if (!force && Date.now() - outbox.at < 15000) return 0;
+    const items = undeliveredList().filter((x) => (x.m.sendTries || 0) < 8);
+    if (!items.length) return 0;
+    outbox.busy = true;
+    outbox.at = Date.now();
+    let sent = 0;
+    try {
+      for (const item of items) {
+        const room = Store.room(item.rid);
+        if (!room) continue;
+        const m = item.m;
+        try {
+          await Connector.askMungchi({
+            roomId: item.rid,
+            roomName: roomTitle(room),
+            text: m.sticker
+              ? '[' + (((window.Stickers.get(m.sticker) || {}).name) || '이모티콘') + ' 이모티콘을 보냈어요]'
+              : String(m.text || '')
+          });
+          m.undelivered = false;
+          m.sendError = null;
+          m.sendTries = 0;
+          sent++;
+          S.fastPollUntil = Date.now() + 180000;
+          S.typing.set('mungchi', Date.now());
+          Store.saveMsgs(item.rid);
+          if (Store.ui.activeRoomId === item.rid) { renderChat({ keepScroll: true }); renderTypingBar(); }
+        } catch (e) {
+          m.sendTries = (m.sendTries || 0) + 1;
+          m.sendError = errText(e);
+          Connector.noteError(e);
+          Store.saveMsgs(item.rid);
+          if (Store.ui.activeRoomId === item.rid) renderChat({ keepScroll: true });
+        }
+      }
+    } finally {
+      outbox.busy = false;
+      renderChats();
+      updateConnPill();
+    }
+    return sent;
+  }
+
+  function startOutbox() {
+    if (outbox.timer) return;
+    outbox.timer = setInterval(() => { if (!document.hidden) retryOutbox(); }, 8000);
+    window.addEventListener('focus', () => retryOutbox());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) retryOutbox(); });
   }
 
   /* 뭉치: 시트의 같은 줄이 「대리 초안 → 뭉치 확정」으로 바뀌는 걸 제자리에서 맞춘다 */
@@ -2108,9 +2209,21 @@
   }
 
   /* ---------------------------------------------------------------- 연결 상태 */
+  let connTimer = null;
+  function startConnHeartbeat() {
+    if (connTimer) return;
+    connTimer = setInterval(() => {
+      if (document.hidden) return;
+      // 미러링·전송이 실패해 있으면 더 자주 확인한다
+      const failing = !!(Connector.lastError && Date.now() - Connector.lastError.at < 120000);
+      if (failing || Date.now() - S.lastConnAt > 60000) updateConnPill();
+    }, 20000);
+  }
+
   async function updateConnPill() {
     const cfg = Connector.cfg();
     const dot = $('#connDot'), txt = $('#connText');
+    if (!dot || !txt) return;
     dot.className = 'connpill__dot';
     if (!cfg.relayUrl && !cfg.bridgeUrl) {
       txt.textContent = '연결 필요 · 눌러서 설정';
@@ -2120,12 +2233,24 @@
     txt.textContent = '연결 확인 중…';
     const st = await Connector.ping();
     S.conn = st;
+    S.lastConnAt = Date.now();
     const okR = st.relay && st.relay.ok;
     const okB = st.bridge && st.bridge.ok;
-    if (okR && okB) { txt.textContent = '시트 · PC 연결됨'; dot.classList.add('is-ok'); }
-    else if (okR) { txt.textContent = '시트 연결됨 · PC 대기'; dot.classList.add('is-ok'); }
-    else if (okB) { txt.textContent = 'PC 연결됨 · 시트 대기'; dot.classList.add('is-ok'); }
-    else { txt.textContent = '연결 안 됨 · 눌러서 설정'; dot.classList.add('is-warn'); }
+    const errR = st.relay && !st.relay.ok ? (st.relay.message || st.relay.error || '') : '';
+    const wait = undeliveredList().length;
+    let base;
+    if (okR && okB) base = '시트 · PC 연결됨';
+    else if (okR) base = '시트 연결됨 · PC 대기';
+    else if (okB) base = 'PC 연결됨 · 시트 대기';
+    else base = '연결 안 됨 · 눌러서 설정';
+    if (wait) base += ' · 전달 대기 ' + wait;
+    txt.textContent = base;
+    if (okR || okB) dot.classList.add('is-ok'); else dot.classList.add('is-warn');
+    $('#connPill').title = [
+      '릴레이: ' + (okR ? '정상' : (errR || '응답 없음')),
+      'PC: ' + (okB ? ('정상' + (st.bridge && st.bridge.version ? ' v' + st.bridge.version : '')) : '응답 없음'),
+      Connector.lastError ? ('마지막 실패 ' + new Date(Connector.lastError.at).toLocaleTimeString('ko-KR') + ' · ' + Connector.lastError.message) : '최근 실패 없음'
+    ].join('\n');
     $$('.dot-online[data-dot]').forEach((d) => d.classList.toggle('is-off', !okB));
   }
 
@@ -2228,6 +2353,8 @@
     loadMediaMap();
     startMungchiPoll();
     startFeedPoll();
+    startOutbox();
+    startConnHeartbeat();
     pollFeed();
     renderAll();
     updateConnPill();
@@ -2311,7 +2438,17 @@
     // 📋 말풍선 복사
     $('#chatScroller').addEventListener('click', (e) => {
       const b = e.target.closest('[data-copy-msg]');
-      if (b) { e.preventDefault(); copyMessage(b.dataset.copyMsg, b); }
+      if (b) { e.preventDefault(); copyMessage(b.dataset.copyMsg, b); return; }
+      const r = e.target.closest('[data-retry]');
+      if (r) {
+        e.preventDefault();
+        const items = undeliveredList().filter((x) => x.m.id === r.dataset.retry);
+        items.forEach((x) => { x.m.sendTries = 0; });
+        retryOutbox(true).then((n) => {
+          if (n) toast('다시 보냈어요');
+          else toast('아직 안 돼요 · 시트 연결을 확인해 주세요', 'warn');
+        });
+      }
     });
     $('#panelSearchInput').addEventListener('input', (e) => {
       Store.ui.search = e.target.value; renderSearch(); renderFriends(); renderChats();
