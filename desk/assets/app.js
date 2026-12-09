@@ -1118,7 +1118,8 @@
         } else {
           const m = Store.push(roomId, {
             from: 'mungchi', text: finalText, mungchiRow: row, mungchiStatus: 'done',
-            finalBy: r.final_by || 'mungchi'
+            finalBy: r.final_by || 'mungchi',
+            ts: parseSheetTime(r.created_at)
           });
           if (draftText) m.wasProxy = true;
           changed++;
@@ -1134,7 +1135,8 @@
         }
         Store.push(roomId, {
           from: 'mungchi', text: draftText, mungchiRow: row, mungchiStatus: 'proxy_done',
-          proxy: true, proxyBy: r.proxy_by || 'codex-proxy'
+          proxy: true, proxyBy: r.proxy_by || 'codex-proxy',
+          ts: parseSheetTime(r.created_at)
         });
         changed++;
       }
