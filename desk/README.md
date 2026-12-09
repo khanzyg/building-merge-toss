@@ -73,10 +73,13 @@ gog sheets append 1M-2OYaC9GvuK7tinjlmJ9MEP81k4zcSLS0gYZI0zar8 'MobileFeed!A1' \
 
 답장은 두 갈래로 보입니다 — ① `MobileFeed` 에 뭉치 이름으로 한 줄, ② 이 방에서 보낸 메시지는 `Tasks` 에 쌓여 5분 주기 스케줄이 답합니다.
 
-## 🖼️ 사진 미러링 (2026-12-05)
+## 🖼️ 사진 미러링 (2026-12-05 → 2026-12-09 개인 사진 제외)
 
-폰에서 보낸 사진과 뭉치가 만든 시안 이미지까지 `모바일 뭉치` 방에 **실제 사진**으로 뜹니다.
+뭉치가 만든 시안 이미지(표지·도안·미리보기 등)는 `모바일 뭉치` 방에 **실제 사진**으로 뜹니다.
 앱(Pickle) 없이 웹에서만 봐도 모바일 화면과 같은 그림이 보여요.
+
+**2026-12-09부터 폰에서 보낸 사진·브라우저 화면(`attachments/`, `browser/`)은 공개 저장소에 올리지 않습니다** —
+용민 님 지시("내사진만 지워")로 그 자리는 말풍선에 `📷 사진 (비공개)` 로만 적힙니다.
 
 ```
 memory/history/YYYY-MM-DD.jsonl        (user_text.attachments · 본문 ![캡션](경로))
@@ -101,7 +104,9 @@ https://khanzyg.github.io/building-merge-toss/desk/media/…
 > `python3 scheduled-actions/📱-모바일-대화-미러링/sync_mobile_feed.py` 를 한 번 돌리면 바로 올라갑니다.
 
 > ⚠️ **공개 범위**: `desk/media/` 는 이 저장소(GitHub Pages, 공개)에 올라갑니다. 주소를 모르면 못 찾지만
-> 링크를 아는 사람은 볼 수 있어요. 민감한 사진은 `sync_mobile_feed.py` 에서 빼거나 비공개 호스팅으로 옮겨야 합니다.
+> 링크를 아는 사람은 볼 수 있어요. 그래서 개인 사진(`attachments/`·`browser/`·`frames/`)은
+> `sync_mobile_feed.py` 의 `PRIVATE_PREFIXES` 에서 **업로드 자체를 막아 두었습니다** — 새 개인 경로가 생기면 그 목록에 추가하세요.
+> (2026-12-09 에 이미 올라가 있던 개인 사진 39장은 파일·manifest·git 히스토리에서 삭제)
 
 ## ⚡ 대리 초안 (v1.2.0)
 
