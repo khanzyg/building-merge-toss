@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T17:13:22+09:00",
+ "updated": "2026-12-09T19:43:56+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1216,6 +1216,30 @@
    "h": 788,
    "bytes": 27856,
    "added": "2026-12-09 17:13:22"
+  },
+  "work/coupang-media/_12-10/REVIEW_12-10.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/54d1ff128fa1-REVIEW_12-10.webp",
+   "src": "2026-12-09/54d1ff128fa1-REVIEW_12-10.webp",
+   "w": 1330,
+   "h": 621,
+   "bytes": 65186,
+   "added": "2026-12-09 19:43:56"
+  },
+  "work/wpp-littly-2/shots/wpp-final-top-2026-12-09-193039.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/65ede0357fd5-wpp-final-top-2026-12-09-193039.webp",
+   "src": "2026-12-09/65ede0357fd5-wpp-final-top-2026-12-09-193039.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 19768,
+   "added": "2026-12-09 19:43:56"
+  },
+  "work/wpp-littly-2/shots/wpp-final-bottom-2026-12-09-193048.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/172b36aba215-wpp-final-bottom-2026-12-09-193048.webp",
+   "src": "2026-12-09/172b36aba215-wpp-final-bottom-2026-12-09-193048.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 19144,
+   "added": "2026-12-09 19:43:56"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
