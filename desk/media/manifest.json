@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T14:50:00+09:00",
+ "updated": "2026-12-09T15:13:08+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1120,6 +1120,54 @@
    "h": 1599,
    "bytes": 322420,
    "added": "2026-12-09 04:23:11"
+  },
+  "work/coupang-media/evidence/littly-search-setup-2026-12-09.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/af43762cc2ad-littly-search-setup-2026-12-09.webp",
+   "src": "2026-12-09/af43762cc2ad-littly-search-setup-2026-12-09.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 11834,
+   "added": "2026-12-09 15:13:07"
+  },
+  "reports/nano-studio-theme/0-나노바나나3-생성-아트.jpg": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/81b2e22743a0-0--3.webp",
+   "src": "2026-12-09/81b2e22743a0-0--3.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 140482,
+   "added": "2026-12-09 15:13:07"
+  },
+  "reports/nano-studio-theme/1-작업중-running.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/31e7f94a093b-1---running.webp",
+   "src": "2026-12-09/31e7f94a093b-1---running.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 127786,
+   "added": "2026-12-09 15:13:07"
+  },
+  "reports/nano-studio-theme/2-완료-done.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/dd72e3df34e6-2---done.webp",
+   "src": "2026-12-09/dd72e3df34e6-2---done.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 130064,
+   "added": "2026-12-09 15:13:07"
+  },
+  "reports/nano-studio-theme/5-테마-드롭다운-7개.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/b03810eb9568-5-----7.webp",
+   "src": "2026-12-09/b03810eb9568-5-----7.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 125984,
+   "added": "2026-12-09 15:13:08"
+  },
+  "work/coupang-media/evidence/littly-search-52-2026-12-09.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-09/c3e1c58ce3a1-littly-search-52-2026-12-09.webp",
+   "src": "2026-12-09/c3e1c58ce3a1-littly-search-52-2026-12-09.webp",
+   "w": 1600,
+   "h": 788,
+   "bytes": 15428,
+   "added": "2026-12-09 15:13:08"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
