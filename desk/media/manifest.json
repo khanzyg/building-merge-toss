@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T14:15:56+09:00",
+ "updated": "2026-12-10T14:43:41+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1432,6 +1432,30 @@
    "h": 900,
    "bytes": 90794,
    "added": "2026-12-10 14:15:56"
+  },
+  "downloads/revenue-v3-shots/msg_f33f199060_1.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/c60cbad8342b-msg_f33f199060_1.webp",
+   "src": "2026-12-10/c60cbad8342b-msg_f33f199060_1.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 113156,
+   "added": "2026-12-10 14:43:41"
+  },
+  "downloads/ai-office-v4/live-night-studio-ext.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/d2134a7ed0fc-live-night-studio-ext.webp",
+   "src": "2026-12-10/d2134a7ed0fc-live-night-studio-ext.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 58468,
+   "added": "2026-12-10 14:43:41"
+  },
+  "work/revenue-v3/shots32c/v32c_1600.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/17aa6ce263e1-v32c_1600.webp",
+   "src": "2026-12-10/17aa6ce263e1-v32c_1600.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 118160,
+   "added": "2026-12-10 14:43:41"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
