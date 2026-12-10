@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T21:13:29+09:00",
+ "updated": "2026-12-10T10:43:22+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1344,6 +1344,38 @@
    "h": 1396,
    "bytes": 308034,
    "added": "2026-12-09 21:13:29"
+  },
+  "work/ai-office-v3/01-phone-top.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/4873e1272aa5-01-phone-top.webp",
+   "src": "2026-12-10/4873e1272aa5-01-phone-top.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 74322,
+   "added": "2026-12-10 10:43:21"
+  },
+  "work/ai-office-v3/02-phone-command-dock.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/a12eb825c28f-02-phone-command-dock.webp",
+   "src": "2026-12-10/a12eb825c28f-02-phone-command-dock.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 64996,
+   "added": "2026-12-10 10:43:22"
+  },
+  "work/ai-office-v3/03-phone-pc-console.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/d2225247b5aa-03-phone-pc-console.webp",
+   "src": "2026-12-10/d2225247b5aa-03-phone-pc-console.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 62168,
+   "added": "2026-12-10 10:43:22"
+  },
+  "work/ai-office-v3/05-phone-team-sheet.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/10194802a252-05-phone-team-sheet.webp",
+   "src": "2026-12-10/10194802a252-05-phone-team-sheet.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 103020,
+   "added": "2026-12-10 10:43:22"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
