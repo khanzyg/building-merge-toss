@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T18:13:51+09:00",
+ "updated": "2026-12-10T19:13:41+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1584,6 +1584,30 @@
    "h": 950,
    "bytes": 62912,
    "added": "2026-12-10 18:13:51"
+  },
+  "handoffs/🛠️-pc-패널-명령창-하단고정-및-프레임-최적화/shots/02-수정후-입력창고정.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/4b4cc347a1f8-02.webp",
+   "src": "2026-12-10/4b4cc347a1f8-02.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 82390,
+   "added": "2026-12-10 19:13:41"
+  },
+  "_tmp_kdp/docs/05-reviews/stage-v2/council.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/ec9f40119a47-council.webp",
+   "src": "2026-12-10/ec9f40119a47-council.webp",
+   "w": 1280,
+   "h": 760,
+   "bytes": 44558,
+   "added": "2026-12-10 19:13:41"
+  },
+  "_tmp_kdp/docs/05-reviews/stage-v2/blocked.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/d260b0a31c23-blocked.webp",
+   "src": "2026-12-10/d260b0a31c23-blocked.webp",
+   "w": 1280,
+   "h": 760,
+   "bytes": 55210,
+   "added": "2026-12-10 19:13:41"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
