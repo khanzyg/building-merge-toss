@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T15:13:41+09:00",
+ "updated": "2026-12-10T16:13:25+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1488,6 +1488,54 @@
    "h": 900,
    "bytes": 34262,
    "added": "2026-12-10 15:13:41"
+  },
+  "downloads/revenue-v4-shots/v4_open_1600.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/fe29fad0d5ef-v4_open_1600.webp",
+   "src": "2026-12-10/fe29fad0d5ef-v4_open_1600.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 53976,
+   "added": "2026-12-10 16:13:24"
+  },
+  "downloads/revenue-v4-shots/v4_safezone.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/712481f3c17f-v4_safezone.webp",
+   "src": "2026-12-10/712481f3c17f-v4_safezone.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 60698,
+   "added": "2026-12-10 16:13:24"
+  },
+  "downloads/revenue-v4-shots/v4_lightbox.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/cd79af5a8464-v4_lightbox.webp",
+   "src": "2026-12-10/cd79af5a8464-v4_lightbox.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 29788,
+   "added": "2026-12-10 16:13:25"
+  },
+  "downloads/revenue-v4-shots/vp_closing_200.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/31c8778118a0-vp_closing_200.webp",
+   "src": "2026-12-10/31c8778118a0-vp_closing_200.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 43508,
+   "added": "2026-12-10 16:13:25"
+  },
+  "work/ai-office-v5/shots/01-ops.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/1f26ceb94fa2-01-ops.webp",
+   "src": "2026-12-10/1f26ceb94fa2-01-ops.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 102478,
+   "added": "2026-12-10 16:13:25"
+  },
+  "work/ai-office-v5/shots/03-ops-codex.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/c9c1d23c2a49-03-ops-codex.webp",
+   "src": "2026-12-10/c9c1d23c2a49-03-ops-codex.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 114748,
+   "added": "2026-12-10 16:13:25"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
