@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T16:13:25+09:00",
+ "updated": "2026-12-10T17:43:30+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1536,6 +1536,38 @@
    "h": 1600,
    "bytes": 114748,
    "added": "2026-12-10 16:13:25"
+  },
+  "downloads/phase2-verify/msg_c8a1dba6e1_1.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/e902429f2ddc-msg_c8a1dba6e1_1.webp",
+   "src": "2026-12-10/e902429f2ddc-msg_c8a1dba6e1_1.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 120372,
+   "added": "2026-12-10 17:43:30"
+  },
+  "downloads/phase2-verify/msg_c8a1dba6e1_3.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/9b55f6b7d0a1-msg_c8a1dba6e1_3.webp",
+   "src": "2026-12-10/9b55f6b7d0a1-msg_c8a1dba6e1_3.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 77006,
+   "added": "2026-12-10 17:43:30"
+  },
+  "reports/ai-office-2026-12-10/1-작전실-우주네온.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/9b37bf22aa71-1.webp",
+   "src": "2026-12-10/9b37bf22aa71-1.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 96578,
+   "added": "2026-12-10 17:43:30"
+  },
+  "reports/ai-office-2026-12-10/4-확인함.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/ea4eb389dec4-4.webp",
+   "src": "2026-12-10/ea4eb389dec4-4.webp",
+   "w": 739,
+   "h": 1600,
+   "bytes": 78064,
+   "added": "2026-12-10 17:43:30"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
