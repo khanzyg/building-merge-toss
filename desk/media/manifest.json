@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T14:43:41+09:00",
+ "updated": "2026-12-10T15:13:41+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1456,6 +1456,38 @@
    "h": 900,
    "bytes": 118160,
    "added": "2026-12-10 14:43:41"
+  },
+  "work/revenue-v3/stitch/A_dashboard.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/28872950e51e-A_dashboard.webp",
+   "src": "2026-12-10/28872950e51e-A_dashboard.webp",
+   "w": 1600,
+   "h": 1280,
+   "bytes": 70556,
+   "added": "2026-12-10 15:13:40"
+  },
+  "work/revenue-v3/stitch/B_drawer.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/3990464a913d-B_drawer.webp",
+   "src": "2026-12-10/3990464a913d-B_drawer.webp",
+   "w": 1600,
+   "h": 1280,
+   "bytes": 87812,
+   "added": "2026-12-10 15:13:41"
+  },
+  "downloads/revenue-v33-shots/v33_1600.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/0e162989d552-v33_1600.webp",
+   "src": "2026-12-10/0e162989d552-v33_1600.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 110108,
+   "added": "2026-12-10 15:13:41"
+  },
+  "downloads/revenue-v33-shots/v33_drawer.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/55f0fe4f6a9e-v33_drawer.webp",
+   "src": "2026-12-10/55f0fe4f6a9e-v33_drawer.webp",
+   "w": 1600,
+   "h": 900,
+   "bytes": 34262,
+   "added": "2026-12-10 15:13:41"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
