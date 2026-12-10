@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T10:43:22+09:00",
+ "updated": "2026-12-10T11:13:39+09:00",
  "paths": {
   "work/family-look-v2/family-look-3books-v2.png": {
    "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-05/05dcda59ea6e-family-look-3books-v2.webp",
@@ -1376,6 +1376,38 @@
    "h": 1600,
    "bytes": 103020,
    "added": "2026-12-10 10:43:22"
+  },
+  "handoffs/🎨-stitch로-pc-협업-사무실-살아숨쉬는-새-테마-제작/shots/abyss-running.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/0947c32059f7-abyss-running.webp",
+   "src": "2026-12-10/0947c32059f7-abyss-running.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 99568,
+   "added": "2026-12-10 11:13:39"
+  },
+  "handoffs/🎨-stitch로-pc-협업-사무실-살아숨쉬는-새-테마-제작/shots/abyss-done.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/ef05b568e634-abyss-done.webp",
+   "src": "2026-12-10/ef05b568e634-abyss-done.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 102004,
+   "added": "2026-12-10 11:13:39"
+  },
+  "handoffs/🎨-stitch로-pc-협업-사무실-살아숨쉬는-새-테마-제작/shots/abyss-blocked.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/c5d402ea9a00-abyss-blocked.webp",
+   "src": "2026-12-10/c5d402ea9a00-abyss-blocked.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 98518,
+   "added": "2026-12-10 11:13:39"
+  },
+  "handoffs/🎨-stitch로-pc-협업-사무실-살아숨쉬는-새-테마-제작/shots/theme-menu-8.png": {
+   "url": "https://khanzyg.github.io/building-merge-toss/desk/media/2026-12-10/873d48768770-theme-menu-8.webp",
+   "src": "2026-12-10/873d48768770-theme-menu-8.webp",
+   "w": 1440,
+   "h": 900,
+   "bytes": 100814,
+   "added": "2026-12-10 11:13:39"
   }
  },
  "base": "https://khanzyg.github.io/building-merge-toss/desk/media/"
