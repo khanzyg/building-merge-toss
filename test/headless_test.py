@@ -804,7 +804,7 @@ ctxB = new_engine(random_value=0.0)
 items0 = json.loads(ctxB.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
 check("철거 폭탄 1개 기본 지급", items0.get("bomb") == 1, str(items0))
 check("시간 아이템 1개 기본 지급", items0.get("time") == 1, str(items0))
-check("폭탄 배지 = 보유 개수", ctxB.eval("document.getElementById('cntBomb').textContent") == 1,
+check("폭탄 배지 = 보유 개수", ctxB.eval("document.getElementById('cntBomb').textContent") == "1",
       str(ctxB.eval("document.getElementById('cntBomb').textContent")))
 ctxB.eval("""
   (function(){ var G = window.__MERGE_GAME__; var S = G.S;
@@ -1153,6 +1153,12 @@ tc.eval("ECONOMY.adPerRun=2;ECONOMY.timeAd.sec=12;S.run.ads=2;refreshAdUI()")
 check("광고 안내와 설정 일치",tc.eval("__el('btnTimeUpAd').textContent.includes('12초') && __el('timeUpAdNote').textContent.includes('2회')"))
 tc.eval("location.href+='?ab=90'; __drop(.4);var queueBefore=S.snapshot.queue.join();doUndo()")
 check("되돌리기 큐 복원·공유 링크 분리",tc.eval("queueBefore===S.queue.join() && !shareText().includes('ab=')"))
+
+tc = new_engine()
+tc.eval("renderTime();renderFever()")
+check("DPR 상한과 정적 HUD",tc.eval("DPR<=2 && hudNode('goal')===document.getElementById('goal')"))
+tc.eval("__drop(.5);__frames(3);var simTime=S.playClock; openModal(mdRank);__frames(100)")
+check("일시정지에서 콤보 시계도 정지", tc.eval("simTime>0 && S.playClock===simTime"))
 
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)

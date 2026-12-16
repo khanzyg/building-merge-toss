@@ -26,6 +26,21 @@ import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, ra
 /* ------------------------------------------------------------
    DOM
    ------------------------------------------------------------ */
+// Only static nodes are cached. Theme list children are recreated independently.
+const hudNodes = new Map();
+function hudNode(id) {
+  if (!hudNodes.has(id)) hudNodes.set(id, document.getElementById(id));
+  return hudNodes.get(id);
+}
+function textIfChanged(el, value) {
+  if (el && el.textContent !== String(value)) el.textContent = String(value);
+}
+function widthIfChanged(el, value) {
+  if (el?.style && el.style.width !== value) el.style.width = value;
+}
+function classIfChanged(el, name, enabled) {
+  if (el?.classList && el.classList.contains(name) !== !!enabled) el.classList.toggle(name, !!enabled);
+}
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const stage = document.getElementById("stage");
@@ -384,7 +399,7 @@ function updateStandardFlag() {
   const short = ok ? "제출 가능" : "제외 — " + standardReason();
   const ids = ["timeStd", "overStd", "winStd"];
   for (let i = 0; i < ids.length; i++) {
-    const el = document.getElementById(ids[i]);
+    const el = hudNode(ids[i]);
     if (el && el.textContent !== short) el.textContent = short;
   }
 }
@@ -432,7 +447,7 @@ function checkMilestone() {
 function resize() {
   W = Math.max(240, Math.floor(stage.clientWidth || 360));
   H = Math.max(320, Math.floor(stage.clientHeight || 600));
-  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
   canvas.style.width = W + "px";
@@ -544,7 +559,7 @@ function dropAt(nx) {
   const L = LEVELS[S.current];
   const x = clamp(nx * W, L.r + 4, W - L.r - 4);
   const b = world.make(S.current, x, dropY(S.current), 0, 240);
-  b.scale = 0.72;
+  b.scale = 1;
 
   if (ev === "gold") {
     spawnSpecial("gold", clamp(x + L.r * 0.4, SPECIAL.gold.r + 4, W - SPECIAL.gold.r - 4));
@@ -566,7 +581,7 @@ function spawnSpecial(kind, x) {
   const r = cfg.r;
   const cx = clamp(x, r + 4, W - r - 4);
   const b = world.makeToken(kind, cx, dropYFor(r), r, 0, kind === "rock" ? 260 : 200);
-  b.scale = 0.6;
+  b.scale = 1;
   if (kind === "rock") {
     bigBanner(cx, 150, "🪨 세금 폭탄!", themes.palette.danger || "#c9452f", 20);
     fx.dust(cx, dropYFor(r), "#8b857c", 10);
@@ -593,7 +608,7 @@ function recomputeAsset() {
    합체 처리 (physics → 게임)
    ------------------------------------------------------------ */
 function handleMerge(nb, lv, x, y) {
-  const now = performance.now() / 1000;
+  const now = S.playClock;
   if (now - S.lastMergeAt < FX.comboWindow) S.combo += 1;
   else S.combo = 1;
   S.lastMergeAt = now;
@@ -764,28 +779,28 @@ function renderTime() {
   const left = Math.max(0, timeAtk.left);
   const txt = left.toFixed(1);
   if (elTimeLeft && txt !== lastTimeText) { elTimeLeft.textContent = txt; lastTimeText = txt; }
-  if (elTimeFill && elTimeFill.style) elTimeFill.style.width = Math.round(timeAtk.ratio * 100) + "%";
+  widthIfChanged(elTimeFill, Math.round(timeAtk.ratio * 100) + "%");
   const urgent = timeAtk.warn || S.timeUp;
-  if (elTimeCard && elTimeCard.classList) elTimeCard.classList.toggle("urgent", urgent);
+  classIfChanged(elTimeCard, "urgent", urgent);
   if (elTimeFoot) {
-    elTimeFoot.textContent = timeAtk.ended ? "시간 종료"
+    textIfChanged(elTimeFoot, timeAtk.ended ? "시간 종료"
       : !timeAtk.running ? "드롭하면 시작"
       : left <= TIME_ATTACK.warnAt ? "위험! 시간 연장"
       : left <= TIME_ATTACK.rushAt ? (canWatchAd() ? "광고로 +" + ECONOMY.timeAd.sec + "초" : "조금만 더!")
-      : "다음 구간을 노려요";
+      : "다음 구간을 노려요");
   }
-  if (elQuickAd && elQuickAd.classList) elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen() && canWatchAd());
+  classIfChanged(elQuickAd, "show", timeAtk.rush && !modalOpen() && canWatchAd());
 }
 
 /** 피버 게이지 표시 */
 function renderFever() {
   const on = fever.active;
-  if (elFeverFill && elFeverFill.style) elFeverFill.style.width = (on ? 100 : fever.pct) + "%";
-  if (elFeverPct) elFeverPct.textContent = on ? `×${FEVER.scoreMult}` : `${fever.pct}%`;
-  if (elFeverGauge && elFeverGauge.classList) elFeverGauge.classList.toggle("on", on || fever.gauge >= 0.66);
+  widthIfChanged(elFeverFill, (on ? 100 : fever.pct) + "%");
+  textIfChanged(elFeverPct, on ? `×${FEVER.scoreMult}` : `${fever.pct}%`);
+  classIfChanged(elFeverGauge, "on", on || fever.gauge >= 0.66);
   if (elFeverBadge && elFeverBadge.classList) {
-    elFeverBadge.classList.toggle("show", on);
-    if (on) elFeverBadge.textContent = `🔥 FEVER ×${FEVER.scoreMult} · ${fever.left.toFixed(1)}s`;
+    classIfChanged(elFeverBadge, "show", on);
+    if (on) textIfChanged(elFeverBadge, `🔥 FEVER ×${FEVER.scoreMult} · ${fever.left.toFixed(1)}s`);
   }
 }
 
@@ -988,13 +1003,13 @@ function resolveGold() {
 function updateHUD() {
   if (S.run && !S.run.ended) S.run.peak = Math.max(S.run.peak, S.asset);
   const txt = fmtWon(S.asset);
-  elAsset.textContent = txt;
+  textIfChanged(elAsset, txt);
   if (S.asset > S.best) { S.best = S.asset; queueBestSave(); }
   elBest.textContent = fmtWon(S.best);
 
   let top = 0;
   for (const b of world.bodies) if (b.level > top) top = b.level;
-  const goalEl = document.getElementById("goal");
+  const goalEl = hudNode("goal");
   if (goalEl) goalEl.textContent = LEVELS[Math.min(top + 1, MAXLV)].name;
 
   updateRank();
@@ -1008,8 +1023,6 @@ function updateHUD() {
 
 function flashAsset() {
   if (!elAsset.classList) return;
-  elAsset.classList.remove("bump");
-  void elAsset.offsetWidth;
   elAsset.classList.add("bump");
   setTimeout(() => elAsset.classList.remove("bump"), 130);
 }
@@ -1023,12 +1036,12 @@ function refreshItemBadges() {
   };
   for (const k in map) {
     const cnt = itemCount(k);
-    const el = document.getElementById(map[k][0]);
-    const btn = document.getElementById(map[k][1]);
-    if (el) el.textContent = cnt;
+    const el = hudNode(map[k][0]);
+    const btn = hudNode(map[k][1]);
+    textIfChanged(el, cnt);
     if (btn) btn.classList.toggle("empty", cnt <= 0);
   }
-  const bb = document.getElementById("btnBomb");
+  const bb = hudNode("btnBomb");
   if (bb) bb.classList.toggle("active", S.itemMode === "bomb");
 }
 
@@ -1350,6 +1363,7 @@ function startOver() {
   S.dropCool = 0;
   S.combo = 0;
   S.lastMergeAt = -Infinity;
+  S.playClock = 0;
   S.merges = 0;
   S.drops = 0;
   S.feverBonus = 0;
@@ -1809,6 +1823,14 @@ function drawDropGuide() {
    렌더 — 블록
    ------------------------------------------------------------ */
 /** 종이 원판 공통(두께·광택) — 그림 위/아래 장식 */
+const paperGradients = new Map();
+function platePaint(key, create) {
+  if (!paperGradients.has(key)) {
+    if (paperGradients.size >= 96) paperGradients.clear();
+    paperGradients.set(key, create());
+  }
+  return paperGradients.get(key);
+}
 function drawPaperPlate(r, ringColor, tint, tint2, th) {
   // 두께(단면)
   ctx.fillStyle = tint2;
@@ -1819,10 +1841,13 @@ function drawPaperPlate(r, ringColor, tint, tint2, th) {
   ctx.globalAlpha /= 0.92;
 
   // 원판 본체
-  const g = ctx.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.1, 0, -r * 0.04, r * 1.16);
-  g.addColorStop(0, "#ffffff");
-  g.addColorStop(0.52, ringColor);
-  g.addColorStop(1, tint);
+  const g = platePaint("base:" + r + ringColor + tint, () => {
+    const g = ctx.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.1, 0, -r * 0.04, r * 1.16);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.52, ringColor);
+    g.addColorStop(1, tint);
+    return g;
+  });
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(0, -th * 0.22, r * 0.99, 0, TAU);
@@ -1844,10 +1869,13 @@ function drawPlateRim(r, th) {
   ctx.stroke();
 
   // 상단 하이라이트
-  const g = ctx.createLinearGradient(0, -r, 0, r * 0.2);
-  g.addColorStop(0, "rgba(255,255,255,.55)");
-  g.addColorStop(0.35, "rgba(255,255,255,.10)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
+  const g = platePaint("rim:" + r, () => {
+    const g = ctx.createLinearGradient(0, -r, 0, r * 0.2);
+    g.addColorStop(0, "rgba(255,255,255,.55)");
+    g.addColorStop(0.35, "rgba(255,255,255,.10)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    return g;
+  });
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(0, -th * 0.22, r * 0.86, Math.PI, TAU);
@@ -1868,11 +1896,7 @@ function drawBlock(b, alpha = 1) {
   // 바닥 그림자 — 부드러운 원형
   ctx.save();
   ctx.globalAlpha = 0.30 * alpha;
-  const sh = ctx.createRadialGradient(b.x, b.y + r * 0.98, r * 0.15, b.x, b.y + r * 0.98, r * 1.25);
-  sh.addColorStop(0, "rgba(86,58,30,.55)");
-  sh.addColorStop(0.6, "rgba(86,58,30,.18)");
-  sh.addColorStop(1, "rgba(86,58,30,0)");
-  ctx.fillStyle = sh;
+  ctx.fillStyle = "rgba(86,58,30,.36)";
   ctx.beginPath();
   ctx.ellipse(b.x, b.y + r * 1.0, r * 1.2, r * 0.36, 0, 0, TAU);
   ctx.fill();
@@ -2191,6 +2215,7 @@ function frame(now) {
 
   /* 타임어택 카운트다운 — 모달/게임오버 중에는 멈춘다 */
   if (!paused() && timeAtk.running) {
+    S.playClock += raw;
     if (timeAtk.update(raw) === "end") endByTime();
   }
 
@@ -2227,7 +2252,6 @@ function frame(now) {
   if (!paused()) fever.update(raw);
   if (wasFever && !fever.active) endFever();
   if (!paused() && fever.active) {
-    if (elFeverBadge) elFeverBadge.textContent = `🔥 FEVER ×${FEVER.scoreMult} · ${fever.left.toFixed(1)}s`;
     S.feverDustAcc = (S.feverDustAcc || 0) + raw;
     while (S.feverDustAcc > 0.045) {
       S.feverDustAcc -= 0.045;
