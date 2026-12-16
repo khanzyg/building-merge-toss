@@ -470,6 +470,13 @@ for entry in manifest.get("themes", []):
             missing.append(rel or f"levels[{i}].asset 없음")
             continue
         try:
+            if f.suffix == ".svg":
+                from xml.etree import ElementTree
+                svg = ElementTree.parse(f).getroot()
+                assert svg.get("width")==svg.get("height")=="256"
+                assert all(e.tag.rsplit("}",1)[-1] in ["svg","g","rect","circle","path","text"] for e in svg.iter())
+                assert all(not k.startswith("on") and "href" not in k for e in svg.iter() for k in e.attrib)
+                continue
             im = Image.open(f)
             if im.mode not in ("RGBA", "LA", "P"): bad_png.append(f"{rel}:{im.mode}")
             elif im.size[0] != im.size[1]: bad_png.append(f"{rel}:{im.size}")
@@ -477,7 +484,7 @@ for entry in manifest.get("themes", []):
         except Exception as e:
             bad_png.append(f"{rel}:{e}")
     check(f"[{tid}] 10단계 에셋 파일 모두 존재", not missing, ", ".join(missing))
-    check(f"[{tid}] PNG 규격(정사각·투명·512px 이하)", not bad_png, ", ".join(bad_png))
+    check(f"[{tid}] 그림 규격(투명 PNG 또는 256px 정적 SVG)", not bad_png, ", ".join(bad_png))
 
 # ---------------------------------------------------------------
 # V2 신규 기능

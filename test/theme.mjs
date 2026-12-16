@@ -22,3 +22,18 @@ assert.equal((await slow).reason,"stale");
 assert.equal(manager.installedId,"fast");
 assert.ok(manager.palette["bg-1"] && !manager.loading);
 console.log("theme/debug checks passed");
+
+const manifest=JSON.parse(read("themes/index.json"));
+for (const {id,price} of manifest.themes) {
+  const theme=JSON.parse(read("themes/"+id+"/theme.json"));
+  assert.equal(theme.price,price);
+  assert.deepEqual(validateTheme(theme),[]);
+}
+const demo=new ThemeManager({owns:id=>id==="snow"});
+demo.themes=manager.themes=manifest.themes;
+assert.equal((await manager.apply("snow")).reason,"locked");
+globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(read(url))});
+assert.ok((await demo.apply("snow")).ok);
+assert.ok((await demo.apply("neon")).ok);
+assert.ok((await demo.apply("paper-craft")).ok);
+console.log("three packs, paid gate and demo receipt checks passed");

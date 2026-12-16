@@ -79,9 +79,10 @@ export class ThemeManager {
    * @param {Function} [opts.onChange] 테마 적용 완료 시 (theme) => void
    * @param {string} [opts.base]       테마 루트(기본 "themes")
    */
-  constructor({ onChange, base = THEME.base, manifest = THEME.manifest } = {}) {
+  constructor({ onChange, owns = () => false, base = THEME.base, manifest = THEME.manifest } = {}) {
     this.base = base.replace(/\/$/, "");
     this.manifestPath = manifest;
+    this.owns = owns;
     this.onChange = onChange || (() => {});
     // 매니페스트를 받기 전에도 UI가 비지 않도록 기본 목록을 먼저 채워둔다
     this.themes = DEFAULT_THEME_LIST.map((t) => ({ ...t }));
@@ -97,7 +98,7 @@ export class ThemeManager {
     const initial = this.request;
     const manifest = await fetchJSON(this.manifestPath);
     const list = manifest && Array.isArray(manifest.themes) ? manifest.themes : [];
-    const valid = list.filter(t => t && safeThemeId(t.id) &&
+    const valid = list.filter(t => t && safeThemeId(t.id) && Number.isInteger(t.price) && t.price >= 0 &&
       t.preview?.startsWith(this.base + "/" + t.id + "/") &&
       localArt(t.preview.slice(this.base.length + t.id.length + 2)) &&
       list.filter(x => x?.id === t.id).length === 1);
@@ -107,7 +108,7 @@ export class ThemeManager {
     let id = defaultId;
     try {
       const saved = localStorage.getItem(THEME.storageKey);
-      if (saved && this.themes.some((t) => t.id === saved && !t.locked)) id = saved;
+      if (saved && this.themes.some((t) => t.id === saved && !t.locked && (!t.price || this.owns(t.id)))) id = saved;
     } catch (e) { /* 저장소 차단 환경 무시 */ }
 
     return this.apply(id, { persist: false });
@@ -117,7 +118,7 @@ export class ThemeManager {
   async apply(id, { persist = true } = {}) {
     const entry = this.themes.find(t => t.id === id);
     if (!entry || !safeThemeId(id)) return { ok: false, reason: "unknown" };
-    if (entry.locked || entry.price > 0) return { ok: false, reason: "locked" };
+    if (entry.locked || (entry.price > 0 && !this.owns(id))) return { ok: false, reason: "locked" };
     const request = ++this.request;
     this.loading = true;
     try {
@@ -131,6 +132,7 @@ export class ThemeManager {
       }
       const images = await Promise.all(theme.levels.map(l => loadImage(basePath + "/" + l.asset)));
       if (request !== this.request) return {ok:false, reason:"stale"};
+      if (entry.price > 0 && !this.owns(id)) return {ok:false, reason:"locked"};
       theme.palette = { ...FALLBACK_THEME.palette, ...theme.palette };
       this.failed = false;
       this.current = theme;

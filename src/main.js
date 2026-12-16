@@ -235,7 +235,15 @@ function transact(kind, isAd, request, grant) {
   return true;
 }
 
+// A separate local demo receipt must never confer a live entitlement.
+const mockSkins = new Set();
+function ownsSkin(id) {
+  if (!ECONOMY.mock || id !== "snow") return false;
+  try { return mockSkins.has(id) || safeStorage()?.getItem(THEME.storageKey + ".demo." + id) === "1"; }
+  catch { return mockSkins.has(id); }
+}
 const themes = new ThemeManager({
+  owns: ownsSkin,
   onChange: (theme) => {
     analytics.record("theme", {id:theme.id});
     try {
@@ -1643,6 +1651,7 @@ function buildThemeList() {
     state.className = "state";
     if (t.locked) state.textContent = "🔒 준비 중";
     else if (t.id === installed) state.textContent = "사용 중";
+    else if (t.price > 0 && ownsSkin(t.id)) state.textContent = "보유";
     else state.textContent = (t.price > 0 ? `${t.price}원` : "무료");
 
     btn.appendChild(thumb);
@@ -1651,9 +1660,24 @@ function buildThemeList() {
     btn.addEventListener("click", () => {
       sfx.ui();
       if (t.locked) { toast("곧 만나요! 준비 중인 테마예요"); return; }
-      themes.apply(t.id).then(() => {
+      const apply = () => themes.apply(t.id).then(result => {
+        if (!result.ok) {
+          if (result.reason !== "stale") toast("테마를 불러오지 못했어요");
+          return;
+        }
         closeModal(mdTheme);
-        toast(`${t.name || t.id} 테마 적용 완료`);
+        toast(t.name + " 테마를 입혔어요");
+      });
+      if (!t.price || ownsSkin(t.id)) { apply(); return; }
+      if (t.id !== "snow" || t.price !== ECONOMY.themePack.price || !ECONOMY.mock) {
+        toast("아직 구매할 수 없는 테마예요");
+        return;
+      }
+      if (!window.confirm(t.name + " · " + t.price + "원 모의 구매를 해볼까요? 실제로 결제되지 않아요.")) return;
+      transact("skin:" + t.id, false, () => requestPurchase(ECONOMY.themePack.product, t.price), () => {
+        mockSkins.add(t.id);
+        try { safeStorage()?.setItem(THEME.storageKey + ".demo." + t.id, "1"); } catch {}
+        return apply;
       });
     });
     list.appendChild(btn);

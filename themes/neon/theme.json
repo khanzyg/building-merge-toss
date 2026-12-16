@@ -1,0 +1,97 @@
+{
+  "id": "neon",
+  "name": "네온 나이트",
+  "description": "새벽 도심 · 전기빛 간판",
+  "price": 0,
+  "currency": "KRW",
+  "palette": {
+    "bg-1": "#eee9ff",
+    "bg-2": "#d3cefa",
+    "bg-3": "#afb0e7",
+    "stage-1": "#303775",
+    "stage-2": "#191c51",
+    "ink": "#252151",
+    "ink-2": "#433c72",
+    "muted": "#504776",
+    "paper": "#eee9ff",
+    "paper-2": "#d3cefa",
+    "kraft": "#8474ca",
+    "kraft-2": "#554991",
+    "accent": "#653598",
+    "accent-2": "#ff7bcd",
+    "gold": "#a16b0a",
+    "danger": "#ac253a",
+    "ring": "#7cfbea"
+  },
+  "levels": [
+    {
+      "asset": "assets/lv0.svg",
+      "label": "100",
+      "emoji": "🪙",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv1.svg",
+      "label": "500",
+      "emoji": "🥈",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv2.svg",
+      "label": "만원",
+      "emoji": "💵",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv3.svg",
+      "label": "5만",
+      "emoji": "💴",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv4.svg",
+      "label": "금괴",
+      "emoji": "🥇",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv5.svg",
+      "label": "원룸",
+      "emoji": "🏠",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv6.svg",
+      "label": "오피스텔",
+      "emoji": "🏢",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv7.svg",
+      "label": "아파트",
+      "emoji": "🏬",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv8.svg",
+      "label": "타워",
+      "emoji": "🗼",
+      "assetScale": 1
+    },
+    {
+      "asset": "assets/lv9.svg",
+      "label": "강남",
+      "emoji": "👑",
+      "assetScale": 1
+    }
+  ],
+  "sound": {
+    "basePitch": 1.12
+  },
+  "block": {
+    "assetScale": 1,
+    "ring": "#7cfbea",
+    "label": false,
+    "shadow": "rgba(36,22,75,.28)"
+  }
+}

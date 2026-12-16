@@ -1,6 +1,5 @@
 {
-  "version": 1,
-  "note": "설치된 테마 목록. 새 테마 폴더를 추가했으면 여기에 한 줄만 더하면 UI 목록에 나온다. (theme.json 만으로도 동작하지만, 목록/미리보기를 보여주려면 필요)",
+  "version": 2,
   "themes": [
     {
       "id": "paper-craft",
@@ -8,6 +7,20 @@
       "description": "오리고 접은 종이 메달 블록 · 크라프트 보드",
       "price": 0,
       "preview": "themes/paper-craft/assets/lv9-gangnam.png"
+    },
+    {
+      "id": "neon",
+      "name": "네온 나이트",
+      "description": "새벽 도심 · 전기빛 간판",
+      "price": 0,
+      "preview": "themes/neon/assets/lv9.svg"
+    },
+    {
+      "id": "snow",
+      "name": "첫눈 마을",
+      "description": "눈 덮인 지붕 · 따뜻한 창문",
+      "price": 990,
+      "preview": "themes/snow/assets/lv9.svg"
     }
   ]
 }
