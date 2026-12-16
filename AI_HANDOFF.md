@@ -1,6 +1,7 @@
 # AI_HANDOFF.md — 이 프로젝트를 이어받는 AI 를 위한 문서
 
-> 최종 갱신: 2026-11-29 (V3-1) · 대상: GPT / Claude / 기타 코딩 에이전트
+> **2026-12-16 v15 변경 우선:** [검증·재현](docs/QA-v15.md), [모의 연동 및 출시 보류 항목](docs/toss-ready.md). 이 문서의 옛 SDK 예시·행 번호·버전은 참고 기록입니다. 현재 코드와 위 두 문서가 우선합니다.
+> 원본 갱신: 2026-11-29 (V3-1) · 대상: GPT / Claude / 기타 코딩 에이전트
 > 이 문서만 읽고도 **새 테마 추가 · 밸런스 수정 · 앱인토스 연동**까지 할 수 있게 쓰였습니다.
 > 규칙은 [AGENTS.md](AGENTS.md) 에 짧게 정리되어 있습니다.
 
@@ -14,7 +15,7 @@
 | 배포 | **https://khanzyg.github.io/building-merge-toss/** (GitHub Pages, `main` / root) |
 | 스택 | **HTML + CSS + 순수 ES Module. 빌드 없음. 의존성 0. CDN 0.** |
 | 실행 | `python3 -m http.server 8080` → `http://localhost:8080` |
-| 테스트 | `python3 test/headless_test.py` → `212/212 통과` |
+| 테스트 | `python3 test/headless_test.py` → `275/275 통과 (원본 212/212)` |
 | 화풍 | 페이퍼 아트(종이접기) — 10단계 종이 메달 PNG + 건축 도면 보드 |
 | 진행 | **V3 타임어택** — 60초 카운트다운 · 구간 돌파 +15초 · 광고/아이템 연장 |
 | V3-1 | 초보자 **60/90초 A/B** · 첫 판 계측 · **시간권 영구 재고** · **광고 판당 1회** · 일일 보상 · 표준 랭킹(목업) |
@@ -144,7 +145,7 @@ DOM·캔버스·사운드를 모르므로 헤드리스 테스트(12~15번 섹션
 | `LocalLeaderboard` | 표준판 목업 리더보드 — `submit({asset, runId, rank, ab, reason})`(같은 판은 더 클 때만 갱신), `list()` |
 
 계측 이벤트: `ab_assigned` · `game_start` · `first_drop` · `first_merge` · `milestone_100m` · `game_end`(`reason: time|line|win`) · `second_game_start`.
-브라우저 콘솔에서 `__MERGE_GAME__.analytics.summary()` 로 바로 집계를 볼 수 있습니다.
+집계는 테스트 전용 Telemetry.summary().byGroup으로 확인합니다. 배포 모듈에는 전역 테스트 객체가 없습니다.
 
 ### 2-3. `src/main.js` — 게임
 
@@ -154,7 +155,7 @@ DOM·캔버스·사운드를 모르므로 헤드리스 테스트(12~15번 섹션
 | `frame(now)` | rAF 루프. `world.step()` → 이펙트 갱신 → `render()` |
 | `dropAt(x01)` | 스냅샷 저장 후 드롭, 다음 블록으로 (+특수 블록 판정) |
 | `handleMerge(nb, lv, x, y)` | **콤보 · 피버 · 히트스톱 · 셰이크 · 금액 텍스트 · 컨페티 · 사운드 · 미션 · 승리** |
-| `startFever()` / `endFever()` | 8초 피버 시작/종료(보드 글로우·배지·금가루) |
+| `startFever()` / `endFever()` | 5초 피버 시작/종료(보드 글로우·배지·금가루) |
 | `updateRank()` / `showRankBanner()` | 계급 게이지 갱신 + 승급 배너·사운드 |
 | `completeMission(m)` | 미션 보상(폭탄/블록 교체 +1) 지급 후 다음 미션 |
 | `spawnSpecial(kind, x)` | 돌덩이/황금 딱지 토큰 낙하 |
@@ -165,26 +166,13 @@ DOM·캔버스·사운드를 모르므로 헤드리스 테스트(12~15번 섹션
 | `requestPurchase()` / `requestRewardedAd()` | **★ 앱인토스 연동 지점** |
 | `watchRewardedAd(unit, onGrant)` / `showMockAd()` | 리워드 광고 1회 → 보상. **판당 합산 1회 상한 + 이중 탭 잠금 + 완료 통지 중복 방어** |
 | `newRun()` / `finishRun(reason)` | 판 시작/종료 — 판별 무료분 리셋, 계측 `game_start`·`game_end`, 표준판 랭킹 제출 |
-| `isStandardRun()` / `standardReason()` / `updateStandardFlag()` | 표준 랭킹 자격 판별(영구 재고 시간권·광고·구제 사용 시 제외)과 HUD·모달 표시 |
+| `isStandardRun()` / `standardReason()` / `updateStandardFlag()` | 표준 랭킹 자격 판별(영구 재고 전 품목·광고·구제 사용 시 제외)과 HUD·모달 표시 |
 | `itemCount()` / `spendItem()` / `addRunItem()` / `addPurchasedItem()` | 아이템 재고 — 무료분(runItems)과 영구 재고(purchased) 분리, 사용은 1개씩 |
 | `claimDaily()` / `renderDaily()` / `buildRankList()` | 일일 보상 수령·표시, 로컬 리더보드 목록 |
 | `renderTime()` / `renderFever()` | 타임어택 카운트다운 · 피버 게이지 HUD 갱신 |
-| `awardTimeBonuses()` | 자산 구간(1·5·10·50·100억) 돌파 시 +15초 (구간마다 1회) |
+| `awardTimeBonuses()` | 자산 구간(1·3·8·30억) 돌파 시 +15초 (구간마다 1회) |
 | `endByTime()` / `extendTime(sec)` / `useTimeItem()` | 시간 종료 모달 → 광고/아이템 이어하기 |
-| `window.__MERGE_GAME__` | 개발/테스트 핸들 (`S`, `world`, `drop`, `step`, `newGame`, `timeAtk`, `fmtWon` …) |
-
-디버깅 팁: 브라우저 콘솔에서
-
-```js
-const G = window.__MERGE_GAME__;
-G.S.bodies = [];                          // 보드 비우기
-G.S.bodies.push(G.world.make(9, 180, 600, 0, 0));  // 강남 빌딩 소환
-G.S.asset = G.S.bodies.reduce((s,b)=>s+G.LEVELS[b.level].value,0); G.updateHUD();
-G.startFever();                           // 피버 강제 발동
-G.spawnSpecial('rock', 180);              // 세금 폭탄 낙하
-G.spawnSpecial('gold', 180);              // 황금 딱지 낙하
-G.S.asset = 500000000; G.updateHUD();     // 계급 승급 배너 확인
-```
+| test/debug.js | 테스트 전용. 런타임이나 제출 파일에 포함하지 않음 |
 
 ### 2-4. V2 시스템 — 어디를 만지면 되는가
 
@@ -192,7 +180,7 @@ G.S.asset = 500000000; G.updateHUD();     // 계급 승급 배너 확인
 |---|---|---|
 | **부동산 계급** | 자산에 따라 6단계(반지하 월세 → 대한민국 재벌). HUD 게이지·진행률·다음 계급까지 남은 금액. 승급 시 상단 배너 + 아르페지오 | `config.RANKS` (임계값·이름·색) |
 | **순환 미션** | 보드 좌상단 칩. `combo`/`make`(레벨 n 만들기)/`fever`/`merges` 4종을 순서대로. 달성 시 폭탄 또는 블록 교체 +1 | `config.MISSIONS` (문구·목표·보상) |
-| **타임어택** | 60초 카운트다운(첫 드롭 시작·모달 중 정지). 1억→5억→10억→50억→100억 돌파마다 `+15초 보너스!`. 0초면 시간 종료 모달에서 광고 +20초/아이템 +15초로 이어하기 | `config.TIME_ATTACK` |
+| **타임어택** | 60초 카운트다운(첫 드롭 시작·모달 중 정지). 1억→3억→8억→30억 돌파마다 `+15초 보너스!`. 0초면 시간 종료 모달에서 광고 +20초/아이템 +15초로 이어하기 | `config.TIME_ATTACK` |
 | **시간 경고** | 남은 5초 이하 또는 위험선에 자리 잡은 블록 근접 → 보드·시간 카드 붉은 점멸 + 심박수(쿵-쿵), 10초부터 긴급 `📺 +20초` 버튼 | `config.TIME_ATTACK.warnAt/rushAt`, `dangerPressure()` |
 | **A/B 시험** | 첫 방문에 60초/90초 군을 1회 배정(저장). 피버·보너스는 두 군 동일 — 이번 배포에서는 피버 충전값을 건드리지 않음 | `config.AB_TEST` |
 | **재고(시간권)** | 판마다 무료 1개씩 + 영구 재고. 990원 시간팩 +3은 판을 재시작해도 보존, 사용 시 무료분 → 재고 1개 차감 | `config.ECONOMY.timePack` · `spendItem()` |
@@ -322,8 +310,7 @@ python3 test/headless_test.py    # 11번 섹션이 themes/ 전체 스키마·PNG
 
 ### 4-1. 번들 만들기
 
-정적 파일 그대로가 산출물입니다. 저장소 루트를 압축해 `.ait` 로 올리면 됩니다
-(압축 해제 기준 100MB 이하). `node_modules`·`.git` 은 제외.
+저장소 전체 압축 금지. python tools/stage_game.py preview.zip 으로 정적 게임만 분리한 뒤 공식 빌드 절차로 .ait를 생성합니다. 이 문서의 SDK 예시는 이전 검토 자료이며 실행용이 아닙니다.
 
 ### 4-2. 실결제 (IAP) — `src/main.js` `requestPurchase()` (약 375행)
 
