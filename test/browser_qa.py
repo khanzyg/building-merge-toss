@@ -94,6 +94,11 @@ with sync_playwright() as pw:
                 page.wait_for_selector("#mdTheme", state="hidden")
                 page.wait_for_function("k=>localStorage.getItem('buildingMergeToss.theme')===k", arg=key)
                 page.wait_for_timeout(250)
+                # Actual pointer input, never use a debug handle to populate the board.
+                for x in (80, 100, 220, 260):
+                    page.locator("#game").click(position={"x":x,"y":160})
+                    page.wait_for_timeout(430)
+                page.wait_for_timeout(500)
                 shot(key)
             assert page.evaluate("localStorage.getItem('buildingMergeToss.theme.demo.snow')") == "1"
             page.set_viewport_size({"width":900, "height":510})

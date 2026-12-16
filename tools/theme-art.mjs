@@ -68,4 +68,3 @@ for (const [id,name,description,price,basePitch,bg,line,pop,gold] of packs) {
   metadata.push({id,name,description,price,preview:"themes/"+id+"/assets/lv9.svg"});
 }
 writeFileSync(new URL("index.json",root),JSON.stringify({version:2,themes:metadata},null,2)+"\n");
-
