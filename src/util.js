@@ -68,7 +68,7 @@ export async function fetchJSON(url) {
   }
 }
 
-export function vibrate(ms) {
+export function deviceVibration(ms) {
   try {
     if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(ms);
   } catch (e) { /* 무시 */ }

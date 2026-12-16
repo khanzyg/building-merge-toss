@@ -24,10 +24,10 @@ import { fetchJSON, loadImage } from "./util.js?v=14";
   palette: {
     "bg-1": "#fdf3e0", "bg-2": "#ecd8b6", "bg-3": "#dfc59c",
     "stage-1": "#e9d3ae", "stage-2": "#d9bd93",
-    ink: "#4a3524", "ink-2": "#7a6047", muted: "#9a8163",
+    ink: "#4a3524", "ink-2": "#594431", muted: "#594431",
     paper: "#fffaf0", "paper-2": "#f6e9d2",
     kraft: "#c9a578", "kraft-2": "#a9834f",
-    accent: "#e2703a", "accent-2": "#f2a95c",
+    accent: "#a23816", "accent-2": "#f2a95c",
     gold: "#e0a11c", danger: "#c9452f", ring: "#fff8ec",
   },
   block: { assetScale: FX.assetScale, ring: "#fff8ec", shadow: "rgba(90,60,30,.28)", label: false },

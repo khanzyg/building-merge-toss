@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3e2c7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="100억 건물주 만들기 — 종이접기 페이퍼 아트 머지 게임 (앱인토스 미니앱 대비 프로토타입)">
@@ -25,10 +25,10 @@
       <div class="hud-right">
         <div class="best"><span>👑 최고</span><b id="best">0원</b></div>
         <div class="hud-btns">
-          <button class="chip-btn icon" id="btnDaily" title="일일 보상">🎁<i class="dot" id="dailyDot"></i></button>
-          <button class="chip-btn icon" id="btnRank" title="표준 랭킹">🏆</button>
-          <button class="chip-btn" id="btnTheme" title="테마 바꾸기">🎨 <span>테마</span></button>
-          <button class="chip-btn icon" id="btnSound" title="소리 켜기/끄기">🔊</button>
+          <button class="chip-btn icon" id="btnDaily" aria-label="일일 보상" title="일일 보상">🎁<i class="dot" id="dailyDot"></i></button>
+          <button class="chip-btn icon" id="btnRank" aria-label="표준 랭킹" title="표준 랭킹">🏆</button>
+          <button class="chip-btn" id="btnTheme" aria-label="테마 바꾸기" title="테마 바꾸기">🎨 <span>테마</span></button>
+          <button class="chip-btn icon" id="btnSound" aria-pressed="true" aria-label="소리와 진동" title="소리와 진동">🔊</button>
         </div>
       </div>
     </div>
@@ -42,8 +42,9 @@
           <span class="rk-pct" id="rankPct">0%</span>
         </div>
         <div class="rank-bar"><i id="rankFill"></i><span class="rank-ticks"></span></div>
-        <div class="rank-next" id="rankNext">다음 전세 입성 · 5,000만원 남음</div>
+        <div class="rank-next" id="rankNext">다음 전세 입성 · 1,000만원 남음</div>
       </div>
+    <button class="time-ad" id="btnQuickAd">📺 광고 보고 <b>+20초</b></button>
       <div class="time" id="timeCard">
         <div class="t-head"><span class="t-ico">⏱</span><b id="timeLeft">60.0</b><span class="t-u">초</span></div>
         <div class="time-bar"><i id="timeFill"></i></div>
@@ -67,7 +68,8 @@
 
   <!-- ============ PLAYFIELD ============ -->
   <div class="stage" id="stage">
-    <canvas id="game"></canvas>
+    <canvas id="game" tabindex="0" aria-label="게임판. 좌우 방향키로 조준하고 스페이스로 내려놓으세요. Shift를 누르면 조금씩 움직여요."></canvas>
+    <span id="boardStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
 
     <div class="mission-chip" id="missionChip">
       <span class="jip" aria-hidden="true"><i></i></span>
@@ -82,11 +84,12 @@
 
     <div class="fever-badge" id="feverBadge">🔥 FEVER ×2</div>
 
-    <button class="time-ad" id="btnQuickAd">📺 광고 보고 <b>+20초</b></button>
+
 
     <div class="hint" id="hint">
-      <span class="k">빌딩을 떨어뜨려</span><br>같은 것끼리 합쳐보세요
-      <div class="hint-sub">같은 블록끼리 합쳐요<div class="hint-fever" id="hintSub">돌파마다 +15초 · 합체로 🔥 피버!</div></div>
+      <span class="k">같은 블록을 합쳐요</span>
+      <div class="hint-sub">끌어서 조준하고 손을 떼세요</div>
+      <div class="hint-fever" id="hintSub">구간을 넘기면 시간이 늘어요</div>
     </div>
 
   </div>
@@ -124,10 +127,10 @@
   <div class="rank-banner" id="rankBanner"><span class="jip happy" aria-hidden="true"><i></i></span><span id="rankBannerText"></span></div>
 
 <!-- ============ 게임오버 ============ -->
-<div class="modal" id="mdOver">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdOverTitle" id="mdOver">
   <div class="card">
     <div class="emoji-row">🏚️</div>
-    <h2>아깝다! 건물이 무너졌어요</h2>
+    <h2 id="mdOverTitle">아깝다! 건물이 무너졌어요</h2>
     <div class="sub">공간이 꽉 찼어요. 지금 자산은<br><span class="big" id="overAsset">0원</span></div>
     <div class="stat-row"><span>표준 랭킹</span><b id="overStd">제출 가능</b></div>
     <button class="btn btn-primary" id="btnRescue">💳 <span id="rescueLabel">990원 긴급 구제로 이어하기</span></button>
@@ -140,10 +143,10 @@
 </div>
 
 <!-- ============ 시간 종료 ============ -->
-<div class="modal" id="mdTimeUp">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdTimeUpTitle" id="mdTimeUp">
   <div class="card">
     <div class="emoji-row">⏰</div>
-    <h2>시간 종료!</h2>
+    <h2 id="mdTimeUpTitle">시간 종료!</h2>
     <div class="sub"><span id="timeUpLead">60초가 끝났어요.</span> 지금 자산은<br><span class="big" id="timeAsset">0원</span></div>
     <div class="stat-row"><span>남은 건물</span><b id="timeCount">0개</b></div>
     <div class="stat-row"><span>현재 계급</span><b id="timeRank">반지하 월세</b></div>
@@ -158,10 +161,10 @@
 </div>
 
 <!-- ============ 모의 광고 (웹 테스트용) ============ -->
-<div class="modal" id="mdAd">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdAdTitle" id="mdAd">
   <div class="card ad-card">
     <div class="emoji-row">📺</div>
-    <h2>광고 재생 중…</h2>
+    <h2 id="mdAdTitle">광고 재생 중…</h2>
     <div class="sub">잠시만 기다려 주세요. 끝나면 바로 이어집니다.</div>
     <div class="ad-count" id="adCount">3</div>
     <div class="ad-note">연습용 광고예요. 실제 광고는 재생되지 않아요.</div>
@@ -169,7 +172,7 @@
 </div>
 
 <!-- ============ 아이템 결제/광고 ============ -->
-<div class="modal" id="mdShop">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="shopTitle" id="mdShop">
   <div class="card">
     <div class="emoji-row" id="shopEmoji">💣</div>
     <h2 id="shopTitle">폭탄이 없어요</h2>
@@ -189,10 +192,10 @@
   <div class="victory-price"><span id="victoryCount"></span>억<small> 원</small></div>
   <div class="victory-medal"><div id="victoryTower"></div></div>
 </div>
-<div class="modal" id="mdWin">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdWinTitle" id="mdWin">
   <div class="card">
     <div class="emoji-row">👑</div>
-    <h2>100억 건물주 달성!</h2>
+    <h2 id="mdWinTitle">100억 건물주 달성!</h2>
     <div class="sub">강남 빌딩을 세웠어요. 이제 진짜 부자네요 😎</div>
     <div class="stat-row"><span>현재 자산</span><b id="winAsset">-</b></div>
     <div class="stat-row"><span>최고 기록</span><b id="winBest">-</b></div>
@@ -203,10 +206,10 @@
 </div>
 
 <!-- ============ 일일 보상 (V3-1) ============ -->
-<div class="modal" id="mdDaily">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdDailyTitle" id="mdDaily">
   <div class="card">
     <div class="emoji-row"><span class="jip wink" role="img" aria-label="집콩"><i></i></span></div>
-    <h2>오늘의 출석 보상</h2>
+    <h2 id="mdDailyTitle">오늘의 출석 보상</h2>
     <div class="sub" id="dailySub">하루 한 번, 시간 연장 아이템을 받아요.</div>
     <div class="stat-row"><span>연속 출석</span><b id="dailyStreak">0일</b></div>
     <div class="stat-row"><span>보상</span><b id="dailyReward">⏱️ 시간 연장 아이템 ×1</b></div>
@@ -220,7 +223,7 @@
 </div>
 
 <!-- ============ 표준 랭킹 (목업 리더보드, V3-1) ============ -->
-<div class="modal" id="mdRank">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="rankHeading" id="mdRank">
   <div class="card card-wide">
     <div class="emoji-row">🏆</div>
     <h2 id="rankHeading">최고 자산 순위</h2>
@@ -232,9 +235,9 @@
 </div>
 
 <!-- ============ 테마 ============ -->
-<div class="modal" id="mdTheme">
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdThemeTitle" id="mdTheme">
   <div class="card card-wide">
-    <h2>🎨 테마</h2>
+    <h2 id="mdThemeTitle">🎨 테마</h2>
     <div class="sub">테마를 바꾸면 보드·블록·사운드가 함께 바뀝니다.</div>
     <div class="theme-list" id="themeList"></div>
     <div class="theme-note" id="themeNote">유료 테마도 여기서는 모의 구매만 가능해요. 실제로 돈이 나가지 않아요.</div>
@@ -242,7 +245,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 </div>
 
 <script type="module" src="src/main.js?v=14"></script>

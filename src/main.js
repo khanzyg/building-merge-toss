@@ -15,7 +15,7 @@
    ============================================================ */
 
 import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
-import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=14";
+import { TAU, clamp, rand, fmtWon, roundRect, deviceVibration } from "./util.js?v=14";
 import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
 import { playVictory, resetVictory } from "./victory.js?v=14";
 import { PhysicsWorld } from "./physics.js?v=14";
@@ -465,13 +465,15 @@ function checkMilestone() {
    리사이즈
    ------------------------------------------------------------ */
 function resize() {
-  W = Math.max(240, Math.floor(stage.clientWidth || 360));
-  H = Math.max(320, Math.floor(stage.clientHeight || 600));
+  const w = stage.clientWidth || 360, h = stage.clientHeight || 600;
+  const scale = Math.max(1, 320 / Math.max(200,w), 415 / Math.max(210,h));
+  W = Math.round(w * scale);
+  H = Math.round(h * scale);
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
-  canvas.style.width = W + "px";
-  canvas.style.height = H + "px";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   for (const b of world.bodies) {
     b.x = clamp(b.x, b.r + 1, W - b.r - 1);
@@ -804,6 +806,12 @@ let lastTimeText = null;
 function renderTime() {
   const left = Math.max(0, timeAtk.left);
   const txt = left.toFixed(1);
+  const seconds = Math.ceil(left);
+  if (!S.won && (S.announcedDrops !== S.drops || (timeAtk.running && seconds % 10 === 0 && seconds !== S.announcedTime))) {
+    S.announcedDrops = S.drops;
+    S.announcedTime = seconds;
+    textIfChanged(hudNode("boardStatus"), fmtWon(S.asset) + ", " + seconds + "초, 다음 " + (S.rockIncoming ? "세금 돌" : LEVELS[S.next]?.name));
+  }
   if (elTimeLeft && txt !== lastTimeText) { elTimeLeft.textContent = txt; lastTimeText = txt; }
   widthIfChanged(elTimeFill, Math.round(timeAtk.ratio * 100) + "%");
   const urgent = timeAtk.warn || S.timeUp;
@@ -1045,6 +1053,9 @@ function drawAssetRoll() {
   }
   const value = assetRoll.to - (assetRoll.to - assetRoll.from) * (1 - p) ** 3;
   textIfChanged(elAsset, fmtWon(Math.round(value)));
+}
+function vibrate(ms) {
+  if (S.soundOn && !reducedMotion()) deviceVibration(ms);
 }
 function reducedMotion() {
   return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -1341,10 +1352,59 @@ function showMockAd(onDone) {
 function openModal(el) {
   clearAim();
   S.bufferedAim = null;
-  if (el && el.classList) el.classList.add("show");
+  if (el && el.classList) {
+    el.classList.add("show");
+    if (!dialogs.includes(el)) {
+      focusOwners.set(el, document.activeElement);
+      dialogs.push(el);
+    }
+    refreshModalFocus();
+  }
   syncMusic();
 }
-function closeModal(el) { if (el && el.classList) el.classList.remove("show"); }
+const dialogs = [];
+const focusOwners = new Map();
+function dialogButtons(el) {
+  return Array.from(el?.querySelectorAll?.("button:not([disabled]):not([hidden])") || []);
+}
+function refreshModalFocus(returnTo) {
+  const top = dialogs[dialogs.length - 1];
+  for (const p of document.querySelectorAll?.("#app > .hud,#app > .stage,#app > .items,#app > .modal") || []) {
+    p.inert = !!top && p !== top;
+    if (p.classList.contains("modal")) p.style.zIndex = String(30 + dialogs.indexOf(p));
+  }
+  const target = top ? (dialogButtons(top)[0] || top) : (returnTo?.isConnected ? returnTo : canvas);
+  target.focus?.({preventScroll:true});
+}
+function closeModal(el) {
+  if (!el?.classList?.contains("show")) return;
+  el.classList.remove("show");
+  const at = dialogs.indexOf(el);
+  if (at >= 0) dialogs.splice(at,1);
+  refreshModalFocus(focusOwners.get(el));
+  focusOwners.delete(el);
+}
+function dismissDialog() {
+  const top = dialogs[dialogs.length - 1];
+  if (!top) return false;
+  if (!pendingReward && ![mdAd,mdWin,mdOver,mdTimeUp].includes(top)) closeModal(top);
+  return true;
+}
+document.addEventListener("keydown", e => {
+  const top = dialogs[dialogs.length - 1];
+  if (!top) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    dismissDialog();
+    return;
+  }
+  if (e.key !== "Tab") return;
+  const list = dialogButtons(top);
+  e.preventDefault();
+  const current = list.indexOf(document.activeElement);
+  const next = e.shiftKey ? (current <= 0 ? list.length-1 : current-1) : (current+1)%list.length;
+  (list[next] || top).focus?.();
+});
 
 let shopTarget = "bomb";
 const ITEM_META = {
@@ -1975,7 +2035,7 @@ function drawBlock(b, alpha = 1) {
   const L = LEVELS[b.level];
   const meta = themes.levelMeta(b.level);
   const block = themes.block || {};
-  const { sx, sy } = bounceScale(b);
+  const { sx, sy } = reducedMotion() ? {sx:1,sy:1} : bounceScale(b);
   const r = b.r * (b.scale || 1);
   const th = r * FX.plate;
 
@@ -2270,7 +2330,7 @@ function render() {
   for (const b of world.bodies) drawBlock(b);
   drawPreviewBlock();
   if (fever.active && !reducedMotion()) drawFeverOverlay();
-  fx.draw(ctx);
+  if (!reducedMotion()) fx.draw(ctx);
   if (S.urgent && !reducedMotion()) drawUrgentOverlay();
 
   ctx.restore();
@@ -2337,7 +2397,7 @@ function frame(now) {
   const wasFever = fever.active;
   if (!paused()) fever.update(raw);
   if (wasFever && !fever.active) endFever();
-  if (!paused() && fever.active) {
+  if (!paused() && !reducedMotion() && fever.active) {
     S.feverDustAcc = (S.feverDustAcc || 0) + raw;
     while (S.feverDustAcc > 0.045) {
       S.feverDustAcc -= 0.045;
@@ -2499,13 +2559,14 @@ bind("btnSound", "click", () => {
   S.soundOn = !S.soundOn;
   sfx.setEnabled(S.soundOn);
   const b = document.getElementById("btnSound");
+  b?.setAttribute("aria-pressed",String(S.soundOn));
   if (b) b.textContent = S.soundOn ? "🔊" : "🔇";
   toast(S.soundOn ? "소리 켜짐" : "소리 꺼짐");
 });
 
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 220));
-document.addEventListener("gesturestart", (e) => { if (e.preventDefault) e.preventDefault(); });
+
 document.addEventListener("visibilitychange", () => { syncMusic(); clearAim(); S.bufferedAim = null; last = performance.now(); acc = 0; });
 
 /* ------------------------------------------------------------
