@@ -14,16 +14,16 @@
             지폐·동전 파티클 · 남은 5초 심박수 경고 · 철거 폭탄(🧨)
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
-import { TAU, clamp, rand, fmtWon, roundRect, deviceVibration } from "./util.js?v=14";
-import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
-import { createTossMock } from "./toss.js?v=14";
-import { playVictory, resetVictory } from "./victory.js?v=14";
-import { PhysicsWorld } from "./physics.js?v=14";
-import { Effects, bounceScale } from "./effects.js?v=14";
-import { AudioEngine } from "./audio.js?v=14";
-import { ThemeManager } from "./theme.js?v=14";
-import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=14";
+import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=15";
+import { TAU, clamp, rand, fmtWon, roundRect, deviceVibration } from "./util.js?v=15";
+import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=15";
+import { createTossMock } from "./toss.js?v=15";
+import { playVictory, resetVictory } from "./victory.js?v=15";
+import { PhysicsWorld } from "./physics.js?v=15";
+import { Effects, bounceScale } from "./effects.js?v=15";
+import { AudioEngine } from "./audio.js?v=15";
+import { ThemeManager } from "./theme.js?v=15";
+import { RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo } from "./progress.js?v=15";
 
 /* ------------------------------------------------------------
    DOM
