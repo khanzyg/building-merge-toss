@@ -238,10 +238,21 @@
 <div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdThemeTitle" id="mdTheme">
   <div class="card card-wide">
     <h2 id="mdThemeTitle">🎨 테마</h2>
-    <div class="sub">테마를 바꾸면 보드·블록·사운드가 함께 바뀝니다.</div>
+    <div class="sub">마음에 드는 보드와 블록을 골라보세요.</div>
     <div class="theme-list" id="themeList"></div>
     <div class="theme-note" id="themeNote">유료 테마도 여기서는 모의 구매만 가능해요. 실제로 돈이 나가지 않아요.</div>
     <button class="btn btn-line" id="btnThemeClose">닫기</button>
+    <button class="btn btn-line" id="btnExitAsk">이번 판 끝내기</button>
+    <div class="theme-note" id="gradeLabel">등급분류 확인 전 · 모의 버전</div>
+  </div>
+</div>
+
+<div class="modal" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="mdExitTitle" id="mdExit">
+  <div class="card">
+    <h2 id="mdExitTitle">이번 판을 끝낼까요?</h2>
+    <div class="sub">지금 그만두면 이번 판은 순위에 남지 않아요.<br>미리보기에서는 새 게임 화면으로 돌아가요.</div>
+    <button class="btn btn-primary" id="btnExitCancel">계속하기</button>
+    <button class="btn btn-line" id="btnExitConfirm">이번 판 끝내기</button>
   </div>
 </div>
 

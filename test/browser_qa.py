@@ -79,6 +79,13 @@ with sync_playwright() as pw:
             shot("daily")
         page.keyboard.press("Escape")
         assert page.evaluate("document.activeElement.id") == "btnDaily"
+        page.keyboard.press("Escape")
+        assert page.evaluate("document.activeElement.id") == "btnExitCancel"
+        page.locator("#btnExitCancel").click()
+        page.locator("#btnTheme").click()
+        page.locator("#btnExitAsk").click()
+        page.locator("#btnExitConfirm").click()
+        assert page.locator(".modal:visible").count() == 0
         if width == 390:
             page.on("dialog",lambda d:d.accept() if "모의 구매" in d.message else d.dismiss())
             for title, key in (("네온 나이트", "neon"), ("첫눈 마을", "snow"), ("페이퍼 아트", "paper-craft")):

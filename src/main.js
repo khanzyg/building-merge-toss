@@ -17,6 +17,7 @@
 import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
 import { TAU, clamp, rand, fmtWon, roundRect, deviceVibration } from "./util.js?v=14";
 import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
+import { createTossMock } from "./toss.js?v=14";
 import { playVictory, resetVictory } from "./victory.js?v=14";
 import { PhysicsWorld } from "./physics.js?v=14";
 import { Effects, bounceScale } from "./effects.js?v=14";
@@ -79,6 +80,20 @@ const mdTimeUp = document.getElementById("mdTimeUp");
 const mdAd = document.getElementById("mdAd");
 const mdDaily = document.getElementById("mdDaily");
 const mdRank = document.getElementById("mdRank");
+const mdExit = document.getElementById("mdExit");
+const toss = createTossMock({
+  onExitRequest: () => openModal(mdExit),
+  onClose: () => {
+    // This is an offline rehearsal, not a host close or a ranking submission.
+    if (S.run?.firstDrop && !S.run.ended) analytics.record("leave", {game:S.run.index, peak:S.run.peak});
+    saveState(true);
+    analytics.flush();
+    closeModal(mdExit);
+    startOver();
+    toast("이번 판을 마쳤어요. 새로 시작할 수 있어요.");
+  },
+});
+document.getElementById("gradeLabel").textContent = toss.getGradeLabel();
 
 let W = 360, H = 600, DPR = 1;
 
@@ -201,11 +216,12 @@ function transact(kind, isAd, request, grant) {
   analytics.record(isAd ? "ad_request" : "purchase_start", {kind, mock:ECONOMY.mock});
   for (const id of ["btnShopPay", "btnRescue"]) document.getElementById(id).disabled = true;
   const current = () => pendingReward === ticket && ticket.runId === S.run?.id;
-  const finish = (success) => {
+  const finish = (success, failure) => {
     if (!current()) return;
     try {
       if (!success) {
-        analytics.record(isAd ? "ad_unavailable" : "purchase_cancel", {kind});
+        const reason = isAd ? toss.adError(failure).reason : "cancelled";
+        analytics.record(isAd ? "ad_unavailable" : "purchase_cancel", {kind, reason});
         toast(isAd ? "광고를 불러오지 못했어요. 횟수는 그대로예요" : "결제를 시작하지 못했어요");
         return;
       }
@@ -230,8 +246,8 @@ function transact(kind, isAd, request, grant) {
       if (!current()) return;
       if (isAd && ECONOMY.mock) showMockAd(() => finish(true));
       else finish(true);
-    }, () => finish(false));
-  } catch (error) { finish(false); }
+    }, error => finish(false, error));
+  } catch (error) { finish(false, error); }
   return true;
 }
 
@@ -948,7 +964,7 @@ function resultLater(reason, fn, delay) {
 }
 
 function modalOpen() {
-  const list = [mdOver, mdShop, mdWin, mdTheme, mdTimeUp, mdAd, mdDaily, mdRank];
+  const list = [mdOver, mdShop, mdWin, mdTheme, mdTimeUp, mdAd, mdDaily, mdRank, mdExit];
   for (const m of list) if (m && m.classList && m.classList.contains("show")) return true;
   return false;
 }
@@ -1263,7 +1279,7 @@ function requestRewardedAd(unitId) {
 /** 동기 결과/ Promise 둘 다 받아 성공·실패 분기 */
 function settle(result, onOk, onFail) {
   if (result && typeof result.then === "function") {
-    result.then((r) => (r && r.ok ? onOk(r) : onFail && onFail(r))).catch(() => onFail && onFail(null));
+    result.then((r) => (r && r.ok ? onOk(r) : onFail && onFail(r))).catch(error => onFail && onFail(error));
   } else if (result && result.ok) {
     onOk(result);
   } else if (onFail) {
@@ -1276,7 +1292,7 @@ function adRemaining() {
   const cap = Math.max(0, Number(ECONOMY.adPerRun) || 0);
   return Math.max(0, cap - ((S.run && S.run.ads) || 0));
 }
-function canWatchAd() { return adRemaining() > 0; }
+function canWatchAd() { return toss.adAvailable() && adRemaining() > 0; }
 
 /** 광고 버튼·안내 문구를 현재 남은 횟수에 맞춘다 */
 function refreshAdUI() {
@@ -1285,10 +1301,12 @@ function refreshAdUI() {
   for (let i = 0; i < ids.length; i++) {
     const el = document.getElementById(ids[i]);
     if (!el) continue;
-    if (el.classList) el.classList.toggle("off", left <= 0);
-    if ("disabled" in el) el.disabled = left <= 0;
+    el.hidden = !toss.adAvailable();
+    if (el.classList) el.classList.toggle("off", !canWatchAd());
+    el.disabled = !canWatchAd();
+    if (el.hidden && document.activeElement === el) refreshModalFocus();
   }
-  const note = left <= 0 ? "이번 판 광고를 다 썼어요 (한 판 " + ECONOMY.adPerRun + "회)" : "";
+  const note = !toss.adAvailable() ? "지금은 광고를 볼 수 없어요" : left <= 0 ? "이번 판 광고를 다 썼어요 (한 판 " + ECONOMY.adPerRun + "회)" : "";
   const label = "📺 광고 보고 +" + ECONOMY.timeAd.sec + "초";
   elQuickAd.textContent = label;
   document.getElementById("btnTimeUpAd").textContent = label + " 이어하기";
@@ -1299,7 +1317,7 @@ function refreshAdUI() {
     if (el && el.textContent !== note) el.textContent = note;
   }
   if (elQuickAd && elQuickAd.classList) {
-    elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen() && left > 0);
+    elQuickAd.classList.toggle("show", timeAtk.rush && !modalOpen() && canWatchAd());
   }
 }
 
@@ -1312,6 +1330,7 @@ function refreshAdUI() {
 function watchRewardedAd(unit, onGrant) {
   sfx.unlock();
   if (adGate.busy) { toast("광고 처리 중이에요. 잠시만 기다려 주세요"); return false; }
+  if (!toss.adAvailable()) return false;
   if (!canWatchAd()) { toast("광고는 한 판에 " + (ECONOMY.adPerRun || 1) + "번만 볼 수 있어요"); refreshAdUI(); return false; }
 
   return transact(unit, true, () => requestRewardedAd(unit), onGrant);
@@ -1378,6 +1397,7 @@ function refreshModalFocus(returnTo) {
 }
 function closeModal(el) {
   if (!el?.classList?.contains("show")) return;
+  if (el === mdExit) toss.cancelExit();
   el.classList.remove("show");
   const at = dialogs.indexOf(el);
   if (at >= 0) dialogs.splice(at,1);
@@ -1390,14 +1410,19 @@ function dismissDialog() {
   if (!pendingReward && ![mdAd,mdWin,mdOver,mdTimeUp].includes(top)) closeModal(top);
   return true;
 }
+// Hook the native host back callback here in a signed build. Do not trap browser history.
+function handleBack() {
+  if (dismissDialog()) return;
+  if (!paused()) toss.back();
+}
 document.addEventListener("keydown", e => {
   const top = dialogs[dialogs.length - 1];
-  if (!top) return;
   if (e.key === "Escape") {
     e.preventDefault();
-    dismissDialog();
+    if (!e.repeat) handleBack();
     return;
   }
+  if (!top) return;
   if (e.key !== "Tab") return;
   const list = dialogButtons(top);
   e.preventDefault();
@@ -1508,6 +1533,7 @@ function startOver() {
   closeModal(mdShop);
   closeModal(mdTimeUp);
   closeModal(mdAd);
+  closeModal(mdExit);
 }
 
 /** 이번 판 제한시간(초) — A/B 군 */
@@ -2460,7 +2486,7 @@ bind("btnTimeUpItem", "click", () => useTimeItem());
 bind("btnTimeUpShare", "click", share);
 bind("btnTimeUpRestart", "click", startOver);
 
-/* 보드 위 긴급 광고 버튼 (남은 10초 이하) */
+/* 보드 밖 긴급 광고 버튼 */
 bind("btnQuickAd", "click", () => {
   if (world.gameOver || S.won) return;
   watchRewardedAd(ECONOMY.timeAd.unit, () => extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초` }));
@@ -2553,6 +2579,13 @@ bind("btnTheme", "click", () => {
   openModal(mdTheme);
 });
 bind("btnThemeClose", "click", () => closeModal(mdTheme));
+bind("btnExitAsk", "click", () => {
+  if (pendingReward) return;
+  closeModal(mdTheme);
+  handleBack();
+});
+bind("btnExitCancel", "click", () => closeModal(mdExit));
+bind("btnExitConfirm", "click", () => toss.confirmExit());
 
 bind("btnSound", "click", () => {
   sfx.unlock();

@@ -36,6 +36,7 @@ MODULES = [
     "src/audio.js",
     "src/theme.js",
     "src/victory.js",
+    "src/toss.js",
     "src/main.js",
     "test/debug.js",
 ]
@@ -1202,6 +1203,21 @@ check("주간 달성·재기동·중복 방지",tc.eval("reloaded.claimWeek(mond
 check("월요일 자정 초기화·누적 유지",tc.eval("reloaded.complete(monday)===1 && reloaded.missions===11 && !reloaded.weekPaid"))
 tc.eval("S.purchased.time=99;var noRoom=claimDaily()")
 check("보관함이 차면 출석권 보류",tc.eval("!noRoom && daily.claims===0"))
+
+tc = new_engine()
+tc.eval("__drop(.5);__frames(6);var savedTime=timeAtk.left, firstRun=S.run;handleBack();__frames(20)")
+check("뒤로가기에서 확인·시간 정지", tc.eval("mdExit.classList.contains('show') && savedTime===timeAtk.left"))
+tc.eval("handleBack()")
+check("뒤로가기 취소·원래 판", tc.eval("!modalOpen() && S.run===firstRun && !toss.confirmExit()"))
+tc.eval("__el('btnTheme')._l.click(); __el('btnExitAsk')._l.click(); __el('btnExitConfirm')._l.click()")
+check("미리보기 종료 → 새 판", tc.eval("S.run!==firstRun && !modalOpen() && !S.run.firstDrop && !toss.confirmExit()"))
+tc.eval("ECONOMY.mock=false;__drop(.5);__frames(4);timeAtk.left=.1;__frames(55);var calls=0, failureCode=1003; requestRewardedAd=()=>{calls++;return {ok:false,code:failureCode}}")
+for n, code in enumerate(["1003", "'NO_AD'", "1005"],1):
+    tc.eval("failureCode="+code+"; __el('btnTimeUpAd')._l.click(); __frames(10)")
+    check("광고 "+code+" · 실패·보상·차감·자동 재호출 없음", tc.eval("calls==="+str(n)+" && !pendingReward && !adGate.busy && isStandardRun() && S.run.ads===0 && S.timeUp && mdTimeUp.classList.contains('show')"))
+    check("광고 "+code+" · 네 진입점 상태", tc.eval("['btnTimeUpAd','btnQuickAd','btnShopAd','btnRevive'].every(id=>__el(id).hidden==="+("true" if n==3 else "false")+")"))
+tc.eval("__el('btnTimeUpRestart')._l.click(); __frames(4)")
+check("1005 후 재시작 동작·같은 세션 제한 유지", tc.eval("!S.timeUp && !modalOpen() && !canWatchAd() && adRemaining()===1"))
 
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
