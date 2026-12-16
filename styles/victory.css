@@ -1,0 +1,85 @@
+/* 강남의 밤. 뒤쪽의 금빛 하늘, 종이 도시, 앞쪽의 테마 메달 순으로 올라온다. */
+#victoryScene:not([hidden]){
+  position:absolute;inset:0;z-index:50;overflow:hidden;isolation:isolate;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,0px) 0 calc(6vh + var(--safe-b));
+  background:radial-gradient(ellipse 95% 67% at 50% 79%,
+    #ffdf93 0%,#d6ad68 26%,#448379 54%,#174c49 76%,#0c3336 100%);
+  color:var(--paper);touch-action:none;
+}
+#victoryScene::before{
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:repeating-conic-gradient(from -7deg at 50% 69%,#ffefb510 0deg 7deg,transparent 7deg 17deg);
+  mask-image:linear-gradient(transparent 15%,black 58%);
+}
+#victoryScene::after{
+  content:"";position:absolute;inset:13px;border:1px solid #ffe6a253;
+  border-radius:18px;pointer-events:none;
+}
+.victory-title{
+  display:flex;align-items:center;gap:14px;font-size:min(4.8vw,3.4vh,20px);
+  font-weight:800;color:#ffe6a5;letter-spacing:.14em;
+}
+.victory-title::before,.victory-title::after{
+  content:"";height:1px;width:2.1em;background:linear-gradient(90deg,transparent,#ffe6a5);
+}
+.victory-title::after{transform:scaleX(-1);}
+.victory-price{
+  font-size:min(20vw,12vh,84px);line-height:1.21;letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;font-weight:900;
+  text-shadow:0 .04em #b49154,0 .07em .15em #022b2a99;
+}
+#victoryCount{margin-right:.035em;}
+.victory-price small{font-size:.47em;letter-spacing:0;}
+.victory-medal{
+  width:min(81vw,46vh,334px);aspect-ratio:1;position:relative;margin-top:min(4vh,34px);
+}
+#victoryTower,#victoryTower img{display:block;width:100%;height:100%;object-fit:contain;}
+#victoryTower{filter:drop-shadow(0 12px 9px #092e3890);}
+/* 이미지 로딩 실패 시 접힌 종이와 창문으로 만든 작은 대체 타워 */
+#victoryTower:empty{
+  width:60%;margin:auto;
+  clip-path:polygon(44% 0,56% 0,56% 9%,71% 9%,71% 30%,86% 30%,86% 54%,100% 54%,100% 100%,0 100%,0 54%,14% 54%,14% 30%,29% 30%,29% 9%,44% 9%);
+  background:linear-gradient(90deg,transparent 50%,#693f172f 50%),
+    repeating-linear-gradient(0deg,#ffedb9 0 2%,transparent 2% 6%),
+    repeating-linear-gradient(90deg,#ffedb9 0 5%,#409680 5% 10%);
+}
+.victory-medal::before,.victory-medal::after{
+  content:"";position:absolute;z-index:1;width:11%;aspect-ratio:1;
+  background:#fff7cf;clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);
+}
+.victory-medal::before{top:15%;left:4%;}
+.victory-medal::after{right:0;bottom:22%;width:7%;}
+.victory-city{
+  position:absolute;inset:auto -2% 0;height:41%;z-index:-1;
+  background:linear-gradient(174deg,transparent 69%,#133f41 69.3%,#0e3435 90%);
+}
+.victory-city::before,.victory-city::after{
+  content:"";position:absolute;inset:0 0 8%;z-index:-1;
+  clip-path:polygon(0 23%,8% 23%,8% 38%,12% 38%,12% 12%,14% 12%,14% 8%,19% 8%,19% 12%,21% 12%,21% 52%,27% 52%,27% 32%,34% 32%,34% 50%,38% 50%,38% 39%,43% 39%,43% 60%,60% 60%,60% 49%,68% 49%,68% 28%,76% 28%,76% 40%,81% 40%,81% 26%,84% 26%,84% 4%,91% 0,91% 36%,95% 36%,95% 12%,100% 12%,100% 100%,0 100%);
+  background:linear-gradient(#346f68a3,#174e4c 80%);
+}
+.victory-city::after{
+  inset:31% 0 0;transform:scaleX(-1);
+  background:linear-gradient(transparent,#10373b 87%),
+    repeating-linear-gradient(0deg,#174647 0 9px,transparent 9px 13px),
+    repeating-linear-gradient(90deg,#174647 0 5px,#b5b47f 5px 8px);
+}
+@media (prefers-reduced-motion:no-preference){
+  #victoryScene.is-moving{animation:victoryIn 240ms ease-out both;}
+  #victoryScene.is-moving .victory-city{animation:victorySky 1150ms cubic-bezier(.18,.7,.25,1) both;}
+  #victoryScene.is-moving .victory-medal{animation:victoryLift 930ms 100ms cubic-bezier(.22,.8,.22,1) both;}
+  #victoryScene.is-moving .victory-medal::before,
+  #victoryScene.is-moving .victory-medal::after{animation:victoryShine 780ms 930ms ease-out both;}
+  #victoryScene.is-moving .victory-medal::after{animation-delay:1150ms;}
+  #victoryScene.is-complete .victory-price{animation:victoryHit 340ms ease-out both;}
+}
+@keyframes victoryIn{from{opacity:0;}}
+@keyframes victorySky{from{transform:translateY(18%);}}
+@keyframes victoryLift{
+  0%{opacity:0;transform:translateY(36%) scale(.78);}
+  60%{opacity:1;transform:translateY(-2%) scale(1.035);}
+  100%{transform:translateY(0) scale(1);}
+}
+@keyframes victoryShine{from{transform:scale(0);}55%{transform:scale(1.4);}to{transform:scale(1);}}
+@keyframes victoryHit{45%{transform:scale(1.075);color:#ffe59c;}}
