@@ -319,7 +319,7 @@ ctx4.eval("document.getElementById('btnSwap')._l.click(); __frames(5);")
 after2 = state(ctx4)
 check("블록 교체 동작", after2["items"]["swap"] == 0, str(after2["items"]))
 
-ctx4.eval("document.getElementById('btnBomb')._l.click(); __pointer('pointerdown', 195, 660); __frames(10);")
+ctx4.eval("document.getElementById('btnBomb')._l.click(); __pointer('pointerdown', 195, 660); __pointer('pointerup', 195, 660); __frames(10);")
 after3 = state(ctx4)
 check("폭탄으로 블록 제거", after3["n"] < after["n"], f'{after["n"]}→{after3["n"]}')
 check("폭탄 아이템 소모", after3["items"]["bomb"] == 0, str(after3["items"]))
@@ -814,7 +814,7 @@ ctxB.eval("""
     ];
   })();
 """)
-ctxB.eval("document.getElementById('btnBomb')._l.click(); __pointer('pointerdown', 200, 615); __frames(4);")
+ctxB.eval("document.getElementById('btnBomb')._l.click(); __pointer('pointerdown', 200, 615); __pointer('pointerup', 200, 615); __frames(4);")
 check("철거 폭탄으로 돌덩이까지 제거", int(ctxB.eval("window.__MERGE_GAME__.S.bodies.length")) == 0,
       str(ctxB.eval("window.__MERGE_GAME__.S.bodies.length")))
 
@@ -1126,6 +1126,21 @@ tc.eval("timeAtk.left=.1;endGame();extendTime(20)")
 check("위험선은 시간 연장 불가",tc.eval("world.gameOver && timeAtk.left===.1"))
 tc.eval("rescue()")
 check("구제 후 최소 시간",tc.eval("!world.gameOver && timeAtk.left>=ECONOMY.rescue.minSec"))
+
+tc = new_engine()
+tc.eval("""
+  function touch(t,id,x,button=0) { canvas._l[t]({pointerId:id,button,clientX:x,clientY:120,preventDefault(){}}) }
+  touch("pointerdown",1,100);touch("pointerdown",2,200);touch("pointerup",2,90);
+""")
+check("첫 손가락 유지",tc.eval("S.pointer===1 && S.drops===0"))
+tc.eval("touch('pointerup',1,280); __drop(.55); __drop(.45)")
+check("마지막 릴리스 좌표 적용",tc.eval("S.bodies[0].x===280 && S.drops===1"))
+tc.eval("__frames(22)")
+check("연타 한 수만 예약",tc.eval("S.drops===2 && S.bufferedAim===null"))
+tc.eval("touch('pointerdown',1,12);touch('pointerup',1,-3);touch('pointerdown',2,20,2);touch('pointerup',2,20);__frames(30)")
+check("밖으로 드래그·우클릭은 취소",tc.eval("S.drops===2"))
+tc.eval("canvas.getBoundingClientRect=()=>({left:5,top:0,width:195,height:350});touch('pointerdown',1,10);touch('pointerup',1,95)")
+check("표시 배율 보정",tc.eval("S.bodies[S.bodies.length-1].x===180"))
 
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)

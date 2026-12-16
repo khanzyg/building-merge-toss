@@ -52,6 +52,7 @@ export function dropPool(asset) {
 
 /** 물리 상수 — 기존 41/41 테스트를 통과한 값 그대로. 함부로 바꾸지 말 것. */
 export const LOGIC = {
+  bombRadius: 92,
   gravity: 2100,
   restitution: 0.05,
   wallRestitution: 0.22,

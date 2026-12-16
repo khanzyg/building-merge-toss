@@ -1027,7 +1027,7 @@ function hideHintSoon() {
    아이템
    ------------------------------------------------------------ */
 function useBomb(x, y) {
-  const R = 92;
+  const R = LOGIC.bombRadius;
   let n = 0;
   let rocks = 0;
   world.bodies = world.bodies.filter((b) => {
@@ -1097,6 +1097,7 @@ function itemPress(kind) {
   }
   if (kind === "bomb") {
     if (itemCount("bomb") <= 0) { openShop("bomb"); return; }
+    S.bufferedAim = null;
     S.itemMode = S.itemMode === "bomb" ? null : "bomb";
     refreshItemBadges();
     if (S.itemMode === "bomb") toast("터뜨릴 곳을 탭하세요 🧨");
@@ -1241,7 +1242,7 @@ function showMockAd(onDone) {
 /* ------------------------------------------------------------
    모달
    ------------------------------------------------------------ */
-function openModal(el) { S.aiming = false; if (el && el.classList) el.classList.add("show"); }
+function openModal(el) { clearAim(); S.bufferedAim = null; if (el && el.classList) el.classList.add("show"); }
 function closeModal(el) { if (el && el.classList) el.classList.remove("show"); }
 
 let shopTarget = "bomb";
@@ -1311,7 +1312,8 @@ function startOver() {
   S.asset = 0;
   S.won = false;                    // 최고 기록(S.best)은 유지
   S.snapshot = null;
-  S.aiming = false;
+  clearAim();
+  S.bufferedAim = null;
   acc = 0;
   S.itemMode = null;
   S.dropCool = 0;
@@ -1564,48 +1566,69 @@ function buildThemeList() {
    ------------------------------------------------------------ */
 function localPoint(e) {
   const r = canvas.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
 }
-
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.preventDefault) e.preventDefault();
-  sfx.unlock();
+function clearAim() {
+  S.aiming = false;
+  S.pointer = null;
+  S.bombPoint = null;
+}
+function requestDrop(aim) {
   if (paused()) return;
-  const p = localPoint(e);
-  if (S.itemMode === "bomb") {
-    if (useBomb(p.x, p.y)) {
-      spendItem("bomb");
-      S.itemMode = null;
-      refreshItemBadges();
-    }
+  if (S.dropCool > 0) {
+    S.bufferedAim = aim;  // latest input only; no burst of queued drops
     return;
   }
-  S.aiming = true;
-  S.aim = clamp(p.x / W, 0, 1);
-  if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
-}, { passive: false });
-
-canvas.addEventListener("pointermove", (e) => {
-  if (!S.aiming || paused()) return;
-  if (e.preventDefault) e.preventDefault();
+  dropAt(aim);
+}
+function trackAim(e) {
   const p = localPoint(e);
   S.aim = clamp(p.x / W, 0, 1);
-}, { passive: false });
+  if (S.itemMode === "bomb") S.bombPoint = p;
+  return p;
+}
 
-canvas.addEventListener("pointerup", (e) => {
-  if (paused() || !S.aiming) return;
-  if (e.preventDefault) e.preventDefault();
-  S.aiming = false;
-  dropAt(S.aim);
-}, { passive: false });
+canvas.addEventListener("pointerdown", e => {
+  if (paused() || S.pointer != null || e.isPrimary === false || (e.button != null && e.button !== 0)) return;
+  e.preventDefault();
+  sfx.unlock();
+  S.pointer = e.pointerId;
+  S.aiming = true;
+  trackAim(e);
+  if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+}, { passive:false });
+canvas.addEventListener("pointermove", e => {
+  if (S.pointer !== e.pointerId || paused()) return;
+  e.preventDefault();
+  trackAim(e);
+}, { passive:false });
+canvas.addEventListener("pointerup", e => {
+  if (!S.aiming || S.pointer !== e.pointerId) return;
+  e.preventDefault();
+  const p = trackAim(e);
+  clearAim();
+  if (paused() || p.x < 0 || p.y < 0 || p.x > W || p.y > H) return;
+  if (S.itemMode !== "bomb") return requestDrop(S.aim);
+  if (useBomb(p.x, p.y)) {
+    spendItem("bomb");
+    S.itemMode = null;
+    refreshItemBadges();
+  }
+}, { passive:false });
+for (const type of ["pointercancel","lostpointercapture"]) {
+  canvas.addEventListener(type, e => { if (e.pointerId === S.pointer) clearAim(); });
+}
 
-canvas.addEventListener("pointercancel", () => { S.aiming = false; });
-
-window.addEventListener("keydown", (e) => {
-  if (paused()) return;
-  if (e.key === "ArrowLeft") S.aim = clamp(S.aim - 0.04, 0, 1);
-  else if (e.key === "ArrowRight") S.aim = clamp(S.aim + 0.04, 0, 1);
-  else if (e.key === " " || e.key === "Enter") { e.preventDefault(); dropAt(S.aim); }
+window.addEventListener("keydown", e => {
+  if (paused() || S.aiming || e.altKey || e.ctrlKey || e.metaKey ||
+      e.target?.closest?.("button,input,textarea,select,a,[contenteditable=true]")) return;
+  const step = (e.shiftKey ? 4 : 16) / W;
+  if (e.key === "ArrowLeft") S.aim = clamp(S.aim - step, 0, 1);
+  else if (e.key === "ArrowRight") S.aim = clamp(S.aim + step, 0, 1);
+  else if (e.key === " " || e.key === "Enter") {
+    if (!e.repeat && !S.itemMode) requestDrop(S.aim);
+  } else return;
+  e.preventDefault();
 });
 
 /* ------------------------------------------------------------
@@ -1688,11 +1711,22 @@ function predictLanding(cx, r) {
 }
 
 function drawDropGuide() {
-  if (world.gameOver || S.itemMode) return;
-  const L = LEVELS[S.current];
+  if (S.bombPoint) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(S.bombPoint.x, S.bombPoint.y, LOGIC.bombRadius, 0, TAU);
+    ctx.strokeStyle = themes.palette.danger;
+    ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(199,47,28,.18)";
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (world.gameOver || S.won || S.itemMode) return;
+  const L = S.rockIncoming ? SPECIAL.rock : LEVELS[S.current];
   const cx = clamp(S.aim * W, L.r + 4, W - L.r - 4);
   const accent = themes.palette.accent || "#e2703a";
-  const top = dropY(S.current) + L.r;
+  const top = dropYFor(L.r) + L.r;
   const land = predictLanding(cx, L.r);
   const a = S.aiming ? 0.42 : 0.2;
 
@@ -2005,14 +2039,15 @@ function drawGold(b, alpha = 1) {
 }
 
 function drawPreviewBlock() {
-  if (world.gameOver || S.itemMode) return;
-  const L = LEVELS[S.current];
+  if (world.gameOver || S.won || S.itemMode) return;
+  const L = S.rockIncoming ? SPECIAL.rock : LEVELS[S.current];
   const cx = clamp(S.aim * W, L.r + 4, W - L.r - 4);
   const bob = S.aiming ? 0 : Math.sin(performance.now() / 420) * 2.4;
   const ghost = {
     level: S.current,
     x: cx,
-    y: dropY(S.current) + bob,
+    token: S.rockIncoming ? "rock" : null,
+    y: dropYFor(L.r) + bob,
     r: L.r,
     scale: S.aiming ? 1 : 0.88,
     pop: 0,
@@ -2144,6 +2179,11 @@ function frame(now) {
     }
     if (!paused() && S.dropCool > 0) S.dropCool = Math.max(0, S.dropCool - raw);
     if (!paused()) resolveGold();
+    if (!paused() && S.dropCool <= 0 && S.bufferedAim != null) {
+      const aim = S.bufferedAim;
+      S.bufferedAim = null;
+      dropAt(aim);
+    }
   } else {
     acc = 0;
   }
@@ -2301,7 +2341,7 @@ bind("btnSound", "click", () => {
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 220));
 document.addEventListener("gesturestart", (e) => { if (e.preventDefault) e.preventDefault(); });
-document.addEventListener("visibilitychange", () => { last = performance.now(); acc = 0; });
+document.addEventListener("visibilitychange", () => { clearAim(); S.bufferedAim = null; last = performance.now(); acc = 0; });
 
 /* ------------------------------------------------------------
    시작
