@@ -22,6 +22,19 @@ export function bounceScale(body) {
   return { sx: 1 / f, sy: f };
 }
 
+// 큰 연쇄에도 최신 합체가 보이도록 오래된 것부터 비운다. 수명순 정렬은 하지 않는다.
+const PARTICLE_LIMIT = 240;
+function effectCount(n, limit = PARTICLE_LIMIT) {
+  return Math.max(0, Math.min(Math.floor(n), limit));
+}
+function reserveEffects(list, n, limit) {
+  const trim = Math.min(list.length, list.length + n - limit);
+  if (trim > 0) {
+    list.copyWithin(0, trim);
+    list.length -= trim;
+  }
+}
+
 export class Effects {
   constructor({ floatRise = 52 } = {}) {
     this.particles = [];
@@ -51,6 +64,8 @@ export class Effects {
 
   /** 색종이 파티클 — 종이 조각(사각형)이 회전하며 떨어진다 */
   confetti(x, y, colors, n = 16, power = 1) {
+    n = effectCount(n);
+    reserveEffects(this.particles, n, PARTICLE_LIMIT);
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * TAU;
       const sp = rand(90, 360) * power;
@@ -72,6 +87,8 @@ export class Effects {
 
   /** 방사형 스타버스트 — 별빛 광선이 사방으로 뻗는다 */
   burst(x, y, color, n = 10, power = 1) {
+    n = effectCount(n, PARTICLE_LIMIT / 4);
+    reserveEffects(this.rays, n, PARTICLE_LIMIT / 4);
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * TAU + rand(-0.08, 0.08);
       this.rays.push({
@@ -89,6 +106,8 @@ export class Effects {
 
   /** 동그란 종이 부스러기(작은 합체용) */
   dust(x, y, color, n = 8) {
+    n = effectCount(n);
+    reserveEffects(this.particles, n, PARTICLE_LIMIT);
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * TAU;
       const sp = rand(40, 160);
@@ -107,6 +126,9 @@ export class Effects {
 
   /** 지폐·동전 폭발 — 고레벨 합체의 "돈이 터지는" 손맛 (V3) */
   cashBurst(x, y, power = 1, bills = 7, coins = 9) {
+    bills = effectCount(bills);
+    coins = effectCount(coins, PARTICLE_LIMIT - bills);
+    reserveEffects(this.particles, bills + coins, PARTICLE_LIMIT);
     for (let i = 0; i < bills; i++) {
       const ang = rand(-Math.PI * 0.92, -Math.PI * 0.08);
       const sp = rand(110, 330) * power;
@@ -142,6 +164,7 @@ export class Effects {
 
   /** 피버 금가루 — 아래에서 위로 떠오르는 금색 입자 */
   feverDust(x, y, color) {
+    reserveEffects(this.particles, 1, PARTICLE_LIMIT);
     this.particles.push({
       kind: "rise",
       x, y,
@@ -159,6 +182,10 @@ export class Effects {
   }
 
   update(dt, W, H) {
+    // 렌더 주기와 관계없이 60Hz 기준으로 감쇠. 각 배열을 그리기 순서대로 압축한다.
+    const ticks = dt * 60;
+    const billDrag = 0.955 ** ticks, paperDrag = 0.985 ** ticks, rayDrag = 0.90 ** ticks;
+    let n = 0;
     for (const p of this.particles) {
       const g = p.kind === "paper" ? 780
         : p.kind === "bill" ? 620
@@ -167,49 +194,57 @@ export class Effects {
       p.vy += g * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.kind !== "rise") p.vx *= p.kind === "bill" ? 0.955 : 0.985;
+      if (p.kind !== "rise") p.vx *= p.kind === "bill" ? billDrag : paperDrag;
       else p.vx += Math.sin((p.y + p.r * 40) * 0.03) * 6 * dt;
       if (p.kind === "paper" || p.kind === "bill") p.rot += p.vr * dt;
       p.life -= dt * p.fade;
+      if (p.life > 0 && p.y < H + 80 && p.y > -120) this.particles[n++] = p;
     }
-    this.particles = this.particles.filter(
-      (p) => p.life > 0 && p.y < H + 80 && p.y > -120
-    );
+    this.particles.length = n;
 
+    n = 0;
     for (const f of this.floats) {
       f.y -= this.floatRise * dt;
       f.life -= dt * 1.05;
+      if (f.life > 0) this.floats[n++] = f;
     }
-    this.floats = this.floats.filter((f) => f.life > 0);
+    this.floats.length = n;
 
+    n = 0;
     for (const b of this.banners) {
       b.age += dt;
       b.y -= 18 * dt;
+      if (b.age < b.dur) this.banners[n++] = b;
     }
-    this.banners = this.banners.filter((b) => b.age < b.dur);
+    this.banners.length = n;
 
+    n = 0;
     for (const r of this.ripples) {
       r.r += r.grow * dt;
       r.life -= dt * 1.8;
+      if (r.life > 0) this.ripples[n++] = r;
     }
-    this.ripples = this.ripples.filter((r) => r.life > 0);
+    this.ripples.length = n;
 
+    n = 0;
     for (const r of this.rays) {
       r.len += r.grow * dt;
-      r.grow *= 0.90;
+      r.grow *= rayDrag;
       r.life -= dt * r.fade;
+      if (r.life > 0) this.rays[n++] = r;
     }
-    this.rays = this.rays.filter((r) => r.life > 0);
+    this.rays.length = n;
   }
 
   draw(ctx) {
+    // 선/원은 상태를 공유하고, 돌려 그릴 종이만 좌표계를 복원한다.
+    ctx.save();
     // 방사형 스타버스트
     for (const r of this.rays) {
       const a = Math.max(0, Math.min(1, r.life)) * 0.85;
       const c = Math.cos(r.ang), s = Math.sin(r.ang);
       const x0 = r.x + c * r.len * 0.35, y0 = r.y + s * r.len * 0.35;
       const x1 = r.x + c * r.len, y1 = r.y + s * r.len;
-      ctx.save();
       ctx.globalAlpha = a;
       ctx.strokeStyle = r.color;
       ctx.lineCap = "round";
@@ -218,24 +253,23 @@ export class Effects {
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
-      ctx.restore();
     }
 
     // 물결 링
     for (const r of this.ripples) {
-      ctx.save();
       ctx.globalAlpha = Math.max(0, r.life) * 0.5;
       ctx.strokeStyle = r.color;
       ctx.lineWidth = 2.5 * r.life;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.r, 0, TAU);
       ctx.stroke();
-      ctx.restore();
     }
 
-    // 파티클
+    // 파티클 (이전 Canvas 구현에는 save/restore 폴백)
+    const matrix = this.particles.length && ctx.getTransform ? ctx.getTransform() : null;
     for (const p of this.particles) {
-      ctx.save();
+      const rotate = p.kind === "paper" || p.kind === "bill";
+      if (rotate && !matrix) ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.5));
       ctx.fillStyle = p.color;
       if (p.kind === "paper") {
@@ -265,8 +299,12 @@ export class Effects {
         ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life), 0, TAU);
         ctx.fill();
       }
-      ctx.restore();
+      if (rotate) {
+        if (matrix) ctx.setTransform(matrix);
+        else ctx.restore();
+      }
     }
+    ctx.restore();
 
     // 떠오르는 금액
     for (const f of this.floats) {
