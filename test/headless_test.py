@@ -35,6 +35,7 @@ MODULES = [
     "src/effects.js",
     "src/audio.js",
     "src/theme.js",
+    "src/victory.js",
     "src/main.js",
     "test/debug.js",
 ]

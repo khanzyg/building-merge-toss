@@ -17,6 +17,7 @@
 import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
 import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=14";
 import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
+import { playVictory, resetVictory } from "./victory.js?v=14";
 import { PhysicsWorld } from "./physics.js?v=14";
 import { Effects, bounceScale } from "./effects.js?v=14";
 import { AudioEngine } from "./audio.js?v=14";
@@ -680,7 +681,7 @@ function handleMerge(nb, lv, x, y) {
     S.won = true;
     sfx.win();
     finishRun("win");
-    resultLater("win", showWin, 520);
+    resultLater("win", showWin, playVictory(LEVELS[MAXLV].value, themes.asset(MAXLV)));
   }
   return meta;
 }
@@ -972,7 +973,7 @@ function upgradeBlock(b) {
     S.won = true;
     sfx.win();
     finishRun("win");
-    resultLater("win", showWin, 520);
+    resultLater("win", showWin, playVictory(LEVELS[MAXLV].value, themes.asset(MAXLV)));
   }
 }
 
@@ -1367,6 +1368,7 @@ function renderShopOwned(kind) {
 }
 
 function startOver() {
+  resetVictory();
   // 다시 시작 = 이어하기 거절 확정. 이때까지는 등수도 최종 계측도 남기지 않는다.
   if (S.run && !S.run.ended && (S.timeUp || world.gameOver)) {
     finishRun(S.timeUp ? "time" : "line");
@@ -1494,6 +1496,7 @@ async function share() {
 }
 
 function showWin() {
+  resetVictory();
   const wa = document.getElementById("winAsset");
   const wb = document.getElementById("winBest");
   if (wa) wa.textContent = fmtWon(S.asset);
