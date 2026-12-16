@@ -164,7 +164,7 @@ export const AB_TEST = {
 export const ECONOMY = {
   mock: true,                       // false 로 바꾸면 실 SDK 호출 지점이 활성화된다
   currency: "KRW",
-  rescue:   { price: 990, remove: 6,  product: "rescue_990" },   // 게임오버 이어하기
+  rescue:   { minSec: 10, price: 990, remove: 6,  product: "rescue_990" },   // 게임오버 이어하기
   itemPack: { price: 990, amount: 3,  product: "item_pack_990" }, // 아이템 3개 충전
   rewardedAd: { unit: "rewarded_item", amount: 1 },              // 광고 보고 아이템 1개
   timeAd:   { unit: "rewarded_time", sec: 20 },                  // [TOSS-IAA] 광고 보고 시간 +20초

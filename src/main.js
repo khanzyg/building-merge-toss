@@ -169,6 +169,46 @@ const daily = new DailyReward({ reward: ECONOMY.daily || { time: 1 } });
 const board = new LocalLeaderboard({ storage: safeStorage(), group: ab.group });
 /** 광고 요청 중 이중 탭 잠금 — 판당 상한은 S.run.ads 가 센다 */
 const adGate = { busy: false };
+let pendingReward = null;
+function invalidateReward() {
+  pendingReward = null;
+  adGate.busy = false;
+  clearTimeout(mockAdTimer);
+  for (const id of ["btnShopPay", "btnRescue"]) document.getElementById(id).disabled = false;
+}
+// One ticket owns the entire async operation, including its overlay. An obsolete
+// result may neither pay nor unlock a later operation, even on duplicate callbacks.
+function transact(kind, isAd, request, grant) {
+  if (pendingReward || !S.run || S.won) return false;
+  const ticket = pendingReward = { runId: S.run.id, kind, isAd };
+  adGate.busy = isAd;
+  for (const id of ["btnShopPay", "btnRescue"]) document.getElementById(id).disabled = true;
+  const current = () => pendingReward === ticket && ticket.runId === S.run?.id;
+  const finish = (success) => {
+    if (!current()) return;
+    try {
+      if (!success) {
+        toast(isAd ? "광고를 불러오지 못했어요. 횟수는 그대로예요" : "결제를 시작하지 못했어요");
+        return;
+      }
+      if (grant() !== false && isAd) S.run.ads++;
+    } catch (error) {
+      toast("지급 내역 확인이 필요해요. 다시 결제하지 마세요");
+    } finally {
+      if (current()) invalidateReward();
+      updateStandardFlag();
+      refreshAdUI();
+    }
+  };
+  try {
+    settle(request(), () => {
+      if (!current()) return;
+      if (isAd && ECONOMY.mock) showMockAd(() => finish(true));
+      else finish(true);
+    }, () => finish(false));
+  } catch (error) { finish(false); }
+  return true;
+}
 
 const themes = new ThemeManager({
   onChange: (theme) => {
@@ -751,11 +791,14 @@ function flashTime() {
 
 /** 시간 연장 — 아이템/광고/이어하기 공통. 종료 상태면 플레이도 재개한다. */
 function extendTime(sec, opts = {}) {
+  if (S.won || (world.gameOver && !S.timeUp) || !(sec > 0)) return false;
   const num = Math.max(0, Number(sec) || 0);
   timeAtk.add(num);
-  S.timeUp = false;
-  world.gameOver = false;
-  world.overTimer = 0;
+  if (S.timeUp) {
+    S.run.resultTicket++;
+    S.timeUp = false;
+    world.gameOver = false;
+  }
   closeModal(mdTimeUp);
   bigBanner(W / 2, H * 0.3, `⏱️ +${num}초!`, themes.palette.accent || "#e2703a", 30);
   fx.confetti(W / 2, H * 0.34, themes.fxColors, 26, 1.2);
@@ -796,6 +839,7 @@ function endByTime() {
 
 /** 시간 연장 아이템(⏱️ +15초) 사용 — 무료분 먼저, 없으면 영구 재고에서 1개 */
 function useTimeItem() {
+  if (S.won || (world.gameOver && !S.timeUp) || pendingReward) return false;
   sfx.unlock();
   const pool = spendItem("time");
   if (!pool) {
@@ -816,7 +860,7 @@ function useTimeItem() {
 
 /** 모달이 떠 있는 동안은 시간이 흐르지 않는다 */
 function paused() {
-  return world.gameOver || S.timeUp || S.won || modalOpen() || document.hidden === true;
+  return world.gameOver || S.timeUp || S.won || !!pendingReward || modalOpen() || document.hidden === true;
 }
 function resultLater(reason, fn, delay) {
   const run = S.run;
@@ -1163,37 +1207,13 @@ function watchRewardedAd(unit, onGrant) {
   if (adGate.busy) { toast("광고 처리 중이에요. 잠시만 기다려 주세요"); return false; }
   if (!canWatchAd()) { toast("광고는 한 판에 " + (ECONOMY.adPerRun || 1) + "번만 볼 수 있어요"); refreshAdUI(); return false; }
 
-  adGate.busy = true;
-  refreshAdUI();
-  let granted = false;
-  const grantOnce = () => {
-    if (granted) return;                   // 중복 완료 통지 방어
-    granted = true;
-    adGate.busy = false;
-    if (S.run) S.run.ads += 1;            // 보상이 실제로 지급된 시점에만 횟수를 센다
-    try { if (onGrant) onGrant(); } catch (e) { /* 보상 지급 실패가 게임을 멈추지 않게 */ }
-    updateStandardFlag();
-    refreshAdUI();
-  };
-
-  settle(
-    requestRewardedAd(unit),
-    () => {
-      if (ECONOMY.mock) showMockAd(grantOnce);
-      else grantOnce();
-    },
-    () => {
-      adGate.busy = false;
-      refreshAdUI();
-      toast("광고를 불러오지 못했어요. 횟수는 그대로예요. 잠시 뒤 다시 시도해 주세요");
-    }
-  );
-  return true;
+  return transact(unit, true, () => requestRewardedAd(unit), onGrant);
 }
 
 /** 웹 테스트용 모의 광고 — 3·2·1 카운트 뒤 보상 지급 */
 let mockAdTimer = null;
 function showMockAd(onDone) {
+  const ticket = pendingReward;
   const el = document.getElementById("adCount");
   openModal(mdAd);
   renderTime();
@@ -1202,6 +1222,7 @@ function showMockAd(onDone) {
   sfx.ui();
   clearTimeout(mockAdTimer);
   const step = () => {
+    if (ticket !== pendingReward) return;
     n -= 1;
     if (n > 0) {
       if (el) el.textContent = n;
@@ -1231,6 +1252,7 @@ const ITEM_META = {
   swap: { emoji: "🔄", title: "블록 교체가 없어요", sub: "다음 블록을 다른 걸로 바꿔요. 광고를 보거나 990원으로 충전할 수 있어요." },
 };
 function openShop(kind) {
+  if (pendingReward) return;
   shopTarget = kind;
   const m = ITEM_META[kind] || ITEM_META.bomb;
   const em = document.getElementById("shopEmoji");
@@ -1276,6 +1298,7 @@ function startOver() {
   if (S.run && !S.run.ended && (S.timeUp || world.gameOver)) {
     finishRun(S.timeUp ? "time" : "line");
   }
+  invalidateReward();
   world.reset([]);
   fx.clear();
   fever.reset();
@@ -1351,6 +1374,9 @@ function endGame() {
 }
 
 function rescue() {
+  if (S.won || !world.gameOver || S.timeUp) return false;
+  S.run.resultTicket++;
+  if (timeAtk.left < ECONOMY.rescue.minSec) timeAtk.add(ECONOMY.rescue.minSec - timeAtk.left);
   const sorted = [...world.bodies].sort((a, b) => a.y - b.y);
   const kill = new Set(sorted.slice(0, Math.min(ECONOMY.rescue.remove, sorted.length)).map((b) => b.id));
   world.bodies = world.bodies.filter((b) => !kill.has(b.id));
@@ -2181,6 +2207,7 @@ bind("btnSwap", "click", () => itemPress("swap"));
 
 /* 시간 종료 모달 */
 bind("btnTimeUpAd", "click", () => {
+  if (!S.timeUp) return;
   watchRewardedAd(ECONOMY.timeAd.unit, () => extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초 이어서 달려요 🔥` }));
 });
 bind("btnTimeUpItem", "click", () => useTimeItem());
@@ -2189,18 +2216,18 @@ bind("btnTimeUpRestart", "click", startOver);
 
 /* 보드 위 긴급 광고 버튼 (남은 10초 이하) */
 bind("btnQuickAd", "click", () => {
+  if (world.gameOver || S.won) return;
   watchRewardedAd(ECONOMY.timeAd.unit, () => extendTime(ECONOMY.timeAd.sec, { toast: `광고 완료! +${ECONOMY.timeAd.sec}초` }));
 });
 
 bind("btnRescue", "click", () => {
   sfx.unlock();
-  settle(requestPurchase(ECONOMY.rescue.product, ECONOMY.rescue.price), () => {
-    if (ECONOMY.mock) toast("프로토타입: 실제 결제 없이 이어집니다");
-    rescue();
-  }, () => toast("결제를 불러오지 못했어요"));
+  if (world.gameOver && !S.timeUp) transact("rescue", false, () =>
+    requestPurchase(ECONOMY.rescue.product, ECONOMY.rescue.price), rescue);
 });
 
 bind("btnRevive", "click", () => {
+  if (!world.gameOver || S.timeUp) return;
   watchRewardedAd(ECONOMY.rewardedAd.unit, () => rescue());
 });
 
@@ -2210,7 +2237,9 @@ bind("btnWinShare", "click", share);
 bind("btnWinClose", "click", startOver);
 
 bind("btnShopAd", "click", () => {
-  if (shopTarget === "time") {
+  if (!mdShop.classList.contains("show")) return;
+  const kind = shopTarget;
+  if (kind === "time") {
     /* 시간은 아이템을 쌓지 않고 바로 +20초 — 가장 짧은 이탈 없는 연장 경로 */
     watchRewardedAd(ECONOMY.timeAd.unit, () => {
       closeModal(mdShop);
@@ -2219,30 +2248,32 @@ bind("btnShopAd", "click", () => {
     return;
   }
   watchRewardedAd(ECONOMY.rewardedAd.unit, () => {
-    addRunItem(shopTarget, ECONOMY.rewardedAd.amount);
-    renderShopOwned(shopTarget);
+    addRunItem(kind, ECONOMY.rewardedAd.amount);
+    renderShopOwned(kind);
     closeModal(mdShop);
     toast(`광고 시청 완료 (+${ECONOMY.rewardedAd.amount})`);
   });
 });
 
 bind("btnShopPay", "click", () => {
-  const isTime = shopTarget === "time";
+  if (!mdShop.classList.contains("show")) return;
+  const kind = shopTarget;
+  const isTime = kind === "time";
   const pack = isTime ? ECONOMY.timePack : ECONOMY.itemPack;
-  settle(requestPurchase(pack.product, pack.price), () => {
+  transact(kind, false, () => requestPurchase(pack.product, pack.price), () => {
     /* 시간팩은 영구 재고에 적립 — 새 판을 시작해도 남는다 */
-    addPurchasedItem(shopTarget, pack.amount);
-    renderShopOwned(shopTarget);
+    addPurchasedItem(kind, pack.amount);
+    renderShopOwned(kind);
     const cnt = document.getElementById("timeUpCnt");
     if (cnt) cnt.textContent = itemCount("time");
     closeModal(mdShop);
     toast(isTime
       ? `${pack.price}원 결제 완료 · 시간권 +${pack.amount}개 (영구 재고) · 모의 결제`
       : `${pack.price}원 결제 완료 (+${pack.amount}) · 모의 결제`);
-  }, () => toast("결제를 불러오지 못했어요"));
+  });
 });
 
-bind("btnShopClose", "click", () => closeModal(mdShop));
+bind("btnShopClose", "click", () => { if (!pendingReward) closeModal(mdShop); });
 
 /* V3-1: 일일 보상 · 표준 랭킹 */
 bind("btnDaily", "click", () => { sfx.ui(); renderDaily(); openModal(mdDaily); });

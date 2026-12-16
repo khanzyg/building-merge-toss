@@ -332,7 +332,7 @@ items_after_ad = json.loads(ctx4.eval("JSON.stringify(window.__MERGE_GAME__.S.it
 check("광고 모달 후 +1 지급", items_after_ad["swap"] == 1, str(items_after_ad))
 
 print("\n=== 7-1. 990원 충전 (모의결제) ===")
-ctx4.eval("document.getElementById('btnShopAd')._l.click(); __frames(2);")   # 다시 소진 유도
+ctx4.eval("itemPress('swap'); itemPress('swap'); __frames(2);")   # 소진 후 상점을 다시 연 다음 결제
 ctx4.eval("document.getElementById('btnShopPay')._l.click(); __frames(2);")
 items_paid = json.loads(ctx4.eval("JSON.stringify(window.__MERGE_GAME__.S.items)"))
 check("모의결제 +3 지급", items_paid["swap"] >= 2, str(items_paid))
@@ -1113,6 +1113,18 @@ check("화면 갱신만으로 보너스 없음",tc.eval("!timeAtk.crossed[0]"))
 tc.eval("endByTime(); extendTime(15); __frames(30)")
 check("연장 후 종료 모달 재등장 없음",tc.eval("!modalOpen()"))
 check("승리 후 추가 드롭 차단",ctxWIN.eval("S.won && S.drops===0"))
+
+tc=new_engine()
+tc.eval("__drop(.4); __frames(3); watchRewardedAd('time',()=>extendTime(20)); startOver(); __frames(150)")
+check("재시작 후 모의 광고 보상 없음",tc.eval("S.run.ads===0 && !adGate.busy && timeAtk.left===ab.sec"))
+tc.eval("requestRewardedAd=()=>{throw Error('cancelled')}; watchRewardedAd('time',()=>extendTime(20))")
+check("광고 예외 후 잠금 해제",tc.eval("!adGate.busy && !pendingReward && !S.run.ads"))
+tc.eval("var resolvePay, payCalls=0; requestPurchase=()=>({then(f){payCalls++;resolvePay=f;return {catch(){}}}});openShop('bomb');var pay=__el('btnShopPay')._l.click;pay();pay();openShop('swap');resolvePay({ok:true});resolvePay({ok:true});")
+check("중복·교차 지급 차단",tc.eval("payCalls===1 && S.purchased.bomb===3 && !S.purchased.swap && !pendingReward"))
+tc.eval("timeAtk.left=.1;endGame();extendTime(20)")
+check("위험선은 시간 연장 불가",tc.eval("world.gameOver && timeAtk.left===.1"))
+tc.eval("rescue()")
+check("구제 후 최소 시간",tc.eval("!world.gameOver && timeAtk.left>=ECONOMY.rescue.minSec"))
 
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
