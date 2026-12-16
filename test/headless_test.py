@@ -702,7 +702,7 @@ check("모달 닫으면 다시 흐름", float(ctxT.eval("window.__MERGE_GAME__.t
 print("\n=== 18. 자산 구간 돌파 → +15초 보너스 ===")
 ctxA = new_engine(random_value=0.0)
 ctxA.eval("__drop(0.5); __frames(6);")
-ctxA.eval("window.__MERGE_GAME__.timeAtk.left = 30; window.__MERGE_GAME__.S.asset = 100000000; window.__MERGE_GAME__.updateHUD();")
+ctxA.eval("window.__MERGE_GAME__.timeAtk.left = 30; window.__MERGE_GAME__.S.asset = 100000000; awardTimeBonuses(); window.__MERGE_GAME__.updateHUD();")
 bonus1 = float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left"))
 check("1억 돌파 → +15초", abs(bonus1 - 45) < 0.01, f"left={bonus1:.2f}")
 check("보너스 배너/토스트 문구", "1억" in ctxA.eval("document.getElementById('toast').textContent"),
@@ -711,7 +711,7 @@ check("1억 보너스 1회만 지급", bool(ctxA.eval("window.__MERGE_GAME__.tim
 ctxA.eval("window.__MERGE_GAME__.updateHUD();")
 check("같은 구간 재지급 없음", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 45) < 0.01,
       f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
-ctxA.eval("window.__MERGE_GAME__.S.asset = 500000000; window.__MERGE_GAME__.updateHUD();")
+ctxA.eval("window.__MERGE_GAME__.S.asset = 500000000; awardTimeBonuses(); window.__MERGE_GAME__.updateHUD();")
 check("3억 돌파 → +15초", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 60) < 0.01,
       f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
 check("보너스 구간 4개(1·3·8·30억)",
@@ -893,7 +893,7 @@ check("ab_assigned 기록", "ab_assigned" in names, str(names))
 check("game_start 기록", names.count("game_start") == 1, str(names))
 check("first_drop 기록", "first_drop" in names, str(names))
 check("first_merge 기록", "first_merge" in names, str(names))
-ctxTL.eval("window.__MERGE_GAME__.S.asset = 100000000; window.__MERGE_GAME__.updateHUD();")
+ctxTL.eval("window.__MERGE_GAME__.S.asset = 100000000; awardTimeBonuses(); window.__MERGE_GAME__.updateHUD();")
 names2 = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
 check("1억 돌파(milestone_100m) 기록", "milestone_100m" in names2, str(names2))
 ctxTL.eval("window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
@@ -925,7 +925,7 @@ ctxWIN.eval("__frames(40);")
 win_ev = json.loads(ctxWIN.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
 check("승리(100억) → game_end reason=win 1회",
       len(win_ev) == 1 and win_ev[0]["reason"] == "win" and win_ev[0]["won"] is True, str(win_ev))
-ctxWIN.eval("document.getElementById('btnWinClose')._l.click(); __drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+ctxWIN.eval("closeModal(mdWin); __drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
 win_ev2 = json.loads(ctxWIN.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
 check("승리 후 시간 종료는 game_end 중복 기록 없음", len(win_ev2) == 1, str(win_ev2))
 
@@ -1104,6 +1104,15 @@ check("두 시간군은 별도 순위", ctxSR.eval("""(() => {
     const b90=new LocalLeaderboard({group:90,storage:localStorage});
     return !b90.list().length && !b90.submit({asset:99,ab:60}).ok && b90.submit({asset:99,ab:90}).ok && board.list().length===1;
 })()"""))
+
+tc=new_engine()
+tc.eval("__drop(.5); __frames(3); fever.left=4; openModal(mdShop); var before=JSON.stringify([S.bodies,fever.left,S.dropCool,timeAtk.left]); __frames(90); __debug.win_keydown({key:'Enter', preventDefault(){}})")
+check("상점에서 물리·피버·쿨다운·입력 정지",tc.eval("S.drops===1 && before===JSON.stringify([S.bodies,fever.left,S.dropCool,timeAtk.left])"))
+tc.eval("closeModal(mdShop); S.asset=1e8; updateHUD()")
+check("화면 갱신만으로 보너스 없음",tc.eval("!timeAtk.crossed[0]"))
+tc.eval("endByTime(); extendTime(15); __frames(30)")
+check("연장 후 종료 모달 재등장 없음",tc.eval("!modalOpen()"))
+check("승리 후 추가 드롭 차단",ctxWIN.eval("S.won && S.drops===0"))
 
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
