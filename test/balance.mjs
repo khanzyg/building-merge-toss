@@ -6,13 +6,14 @@ const fixture = read('test/headless_test.py');
 const extract = name => fixture.split(name+' = r"""')[1].split('"""')[0];
 const files = JSON.parse(fixture.split('MODULES = ')[1].split(']')[0].replace(/,\s*$/, '') + ']');
 const code = files.map(read).join('\n').replace(/^import .*$/gm,'').replace(/^export /gm,'');
-const run = new Function('seed','seconds','speed','height','tuning',`
+const run = new Function('seed','seconds','speed','height','tuning','width',`
 var console = {log(){},warn(){},error(){}};
 var __SEARCH='?ab='+seconds;
 ${extract('PRELUDE').replace('var window = this;', 'var window = {};')}
 var setTimeout = window.setTimeout, clearTimeout = window.clearTimeout, requestAnimationFrame = window.requestAnimationFrame;
 Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 __stageEl.clientHeight = height;
+__stageEl.clientWidth = width;
 ${code}
 ${extract('DRIVER')}
 if (tuning) {
@@ -49,10 +50,11 @@ return { peak, win:S.won, over:world.gameOver && !S.timeUp, drops:S.drops };
 `);
 const n=Number(process.argv[2]||20), h=Number(process.argv[3]||540);
 const tuning=process.argv[4]?JSON.parse(process.argv[4]):null;
+const width=Number(process.argv[5] || 390);
 if (tuning) console.log('temporary override',tuning);
-console.log('390x' +h, 'N='+n, 'paired seeds 1..N, 60 simulator frames/sec; peak in 100M KRW');
+console.log(width+'x' +h, 'N='+n, 'paired seeds 1..N, 60 simulator frames/sec; peak in 100M KRW');
 for(const speed of [0.7,1,1.2]) for(const sec of [60,90]){
-  const rows=Array.from({length:n},(_,i)=>run(i+1,sec,speed,h,tuning)).sort((a,b)=>a.peak-b.peak);
+  const rows=Array.from({length:n},(_,i)=>run(i+1,sec,speed,h,tuning,width)).sort((a,b)=>a.peak-b.peak);
   const pct=f=>(rows.filter(f).length/n*100).toFixed(1)+'%';
   const q=[.1,.5,.9].map(p=>(rows[Math.ceil(p*n)-1].peak/1e8).toFixed(2));
   console.log(speed,sec,'p10/50/90:',q.join('/'),'10억',pct(x=>x.peak>=1e9),'30억',pct(x=>x.peak>=3e9),'100억 자산',pct(x=>x.peak>=1e10),'Lv9',pct(x=>x.win),'위험선',pct(x=>x.over));
