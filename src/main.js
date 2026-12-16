@@ -774,7 +774,8 @@ function showRankBanner(info) {
   analytics.record("promotion", {rank:info.index});
   const el = document.getElementById("rankBanner");
   if (el && el.classList) {
-    el.textContent = `${info.rank.emoji} ${info.rank.name} 달성!`;
+    const caption = document.getElementById("rankBannerText");
+    caption.textContent = `${info.rank.emoji} ${info.rank.name} 달성!`;
     el.classList.add("show");
     clearTimeout(rankBannerTimer);
     rankBannerTimer = setTimeout(() => el.classList.remove("show"), 2400);

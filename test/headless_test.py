@@ -521,7 +521,7 @@ check("다음 계급 안내", "꼬마빌딩" in ctx9.eval("document.getElementBy
 
 ctx10 = new_engine(random_value=0.0)
 ctx10.eval("window.__MERGE_GAME__.S.asset = 50000000; window.__MERGE_GAME__.updateHUD();")
-banner_txt = ctx10.eval("document.getElementById('rankBanner').textContent")
+banner_txt = ctx10.eval("document.getElementById('rankBannerText').textContent")
 banner_on = bool(ctx10.eval("document.getElementById('rankBanner').classList.contains('show')"))
 check("계급 승급 배너 표시", banner_on and "전세 입성" in banner_txt, banner_txt)
 

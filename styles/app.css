@@ -602,3 +602,26 @@ body{
   #app .toast{position:absolute;}
   .card{max-width:352px;}
 }
+
+/* 집콩: 고정된 지붕과 볼, 상황별 눈과 입. 글자 크기 하나로 스케일. */
+.jip {
+  display:inline-block; position:relative; width:1em; height:.8em; margin:.22em .05em 0;
+  vertical-align:middle; flex:none; background:#ffdb89; border-radius:.12em .12em .24em .24em;
+  box-shadow:inset 0 -.075em #dc8e3b; transform-origin:bottom;
+}
+.jip::before {content:"";position:absolute;inset:-.39em -.09em auto;height:.55em;
+  background:linear-gradient(140deg,#fb7746,#bf422a);clip-path:polygon(50% 0,100% 85%,95% 100%,50% 50%,5% 100%,0 85%)}
+.jip::after {content:"";position:absolute;left:.11em;top:.4em;background:#ff9476;
+  width:.16em;height:.09em;border-radius:50%;box-shadow:.62em 0 #ff9476}
+.jip i {position:absolute;top:.25em;left:.235em;background:#432b28;border-radius:.08em;
+  width:.105em;height:.15em;box-shadow:.425em 0 #432b28}
+.jip i::after {content:"";position:absolute;top:.15em;left:.11em;width:.23em;height:.09em;
+  border:solid #432b28;border-width:0 .044em .052em;border-radius:0 0 .14em .14em}
+.jip.happy i::after {background:#943d33;height:.13em}
+.jip.wink i {height:.075em;top:.29em;transform:rotate(-4deg);box-shadow:.43em 0 0 .018em #432b28}
+.jip.happy i {height:.075em;top:.29em}
+.mission-chip .jip {font-size:17px}
+.rank-banner .jip {font-size:28px;margin-right:.32em}
+.emoji-row .jip {font-size:52px;margin-bottom:.18em}
+.mission-chip.done .jip, .rank-banner.show .jip, .modal.show .jip {animation:jipHop .36s cubic-bezier(.2,.8,.2,1)}
+@keyframes jipHop {0%{transform:scale(1.08,.85)}50%{transform:translateY(-.2em) rotate(6deg)}}
