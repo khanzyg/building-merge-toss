@@ -899,6 +899,9 @@ function useTimeItem() {
 }
 
 /** 모달이 떠 있는 동안은 시간이 흐르지 않는다 */
+function syncMusic() {
+  sfx.setPlaying(!!S.run?.firstDrop && timeAtk.running && !paused());
+}
 function paused() {
   return world.gameOver || S.timeUp || S.won || !!pendingReward || modalOpen() || document.hidden === true;
 }
@@ -1305,7 +1308,12 @@ function showMockAd(onDone) {
 /* ------------------------------------------------------------
    모달
    ------------------------------------------------------------ */
-function openModal(el) { clearAim(); S.bufferedAim = null; if (el && el.classList) el.classList.add("show"); }
+function openModal(el) {
+  clearAim();
+  S.bufferedAim = null;
+  if (el && el.classList) el.classList.add("show");
+  syncMusic();
+}
 function closeModal(el) { if (el && el.classList) el.classList.remove("show"); }
 
 let shopTarget = "bomb";
@@ -2307,6 +2315,7 @@ function frame(now) {
     S.heartT = 0;
   }
 
+  syncMusic();
   drawAssetRoll();
   fx.update(raw, W, H);
   render();
@@ -2431,7 +2440,7 @@ bind("btnSound", "click", () => {
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 220));
 document.addEventListener("gesturestart", (e) => { if (e.preventDefault) e.preventDefault(); });
-document.addEventListener("visibilitychange", () => { clearAim(); S.bufferedAim = null; last = performance.now(); acc = 0; });
+document.addEventListener("visibilitychange", () => { syncMusic(); clearAim(); S.bufferedAim = null; last = performance.now(); acc = 0; });
 
 /* ------------------------------------------------------------
    시작
