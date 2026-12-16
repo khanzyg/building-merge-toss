@@ -350,7 +350,7 @@ export class LocalLeaderboard {
       const o = JSON.parse(raw);
       const list = o && Array.isArray(o.entries) ? o.entries : [];
       this.entries = list
-        .filter(function (e) { return e && e.ab === this.group && isFinite(Number(e.asset)); })
+        .filter(e => e && e.ab === this.group && isFinite(Number(e.asset)))
         .map(function (e) {
           return {
             runId: String(e.runId || ""), asset: Number(e.asset), rank: String(e.rank || ""),

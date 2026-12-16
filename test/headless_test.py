@@ -1071,6 +1071,40 @@ check("랭킹 모달 열림", bool(ctxSR.eval("document.getElementById('mdRank')
 check("랭킹 안내에 현재 판 상태", "대상" in ctxSR.eval("document.getElementById('rankMine').textContent"),
       ctxSR.eval("document.getElementById('rankMine').textContent"))
 
+# A fresh engine reads the same saved data, as when the browser reloads the game.
+ctx_lb60 = new_engine(search="?ab=60")
+ctx_lb60.eval("""
+  board.submit({runId:"old60", asset:400, ab:60, at:1});
+  const other = new LocalLeaderboard({storage:localStorage, group:90});
+  other.submit({runId:"old90", asset:900, ab:90, at:2});
+""")
+lb_storage = json.loads(ctx_lb60.eval("JSON.stringify(localStorage.store)"))
+lb60_key = ctx_lb60.eval("board.key")
+lb90_key = ctx_lb60.eval("other.key")
+ctx_reload60 = new_engine(search="?ab=60", storage=lb_storage)
+ctx_reload90 = new_engine(search="?ab=90", storage=lb_storage)
+check("새 게임 인스턴스에서 60초·90초 기존 순위 복원",
+      ctx_reload60.eval("board.list().length===1 && board.best()?.runId==='old60' && board.best()?.asset===400")
+      and ctx_reload90.eval("board.list().length===1 && board.best()?.runId==='old90' && board.best()?.asset===900"))
+
+# A mixed saved list must still be filtered by the current cohort, not just by storage key.
+lb_mixed = dict(lb_storage)
+lb_mixed[lb60_key] = json.dumps({"entries": json.loads(lb_storage[lb60_key])["entries"]
+                                         + json.loads(lb_storage[lb90_key])["entries"]})
+ctx_mixed60 = new_engine(search="?ab=60", storage=lb_mixed)
+check("복원 시 저장 목록에서 다른 시간군 제외",
+      ctx_mixed60.eval("board.list().length===1 && board.best()?.ab===60"))
+
+ctx_reload60.eval('board.submit({runId:"new60", asset:200, ab:60, at:3})')
+lb_storage_after = json.loads(ctx_reload60.eval("JSON.stringify(localStorage.store)"))
+check("새 기록 저장이 기존 순위와 다른 시간군 저장값을 보존",
+      lb_storage_after[lb90_key] == lb_storage[lb90_key]
+      and [(row["runId"], row["asset"], row["ab"]) for row in json.loads(lb_storage_after[lb60_key])["entries"]]
+          == [("old60", 400, 60), ("new60", 200, 60)])
+ctx_reload_again = new_engine(search="?ab=60", storage=lb_storage_after)
+check("새 기록 등록 후 다시 로드해도 두 행 유지",
+      ctx_reload_again.eval("board.list().map(e=>e.runId).join(',')==='old60,new60'"))
+
 ctxADQ = new_engine(random_value=0.0)
 ctxADQ.eval("__drop(0.5); __frames(6); window.__MERGE_GAME__.timeAtk.left = 4.5; __frames(3); document.getElementById('btnQuickAd')._l.click(); __frames(150);")
 check("광고 사용 → 표준 자격 박탈",
