@@ -262,7 +262,8 @@ export class LocalLeaderboard {
   constructor(opts) {
     const o = opts || {};
     this.storage = o.storage || null;
-    this.key = o.key || AB_TEST.boardKey;
+    this.group = o.group ?? AB_TEST.default;
+    this.key = (o.key || AB_TEST.boardKey) + "." + this.group;
     this.limit = Math.max(3, Number(o.limit) || AB_TEST.boardLimit);
     this.now = typeof o.now === "function" ? o.now : function () { return Date.now(); };
     this.entries = [];
@@ -277,7 +278,7 @@ export class LocalLeaderboard {
       const o = JSON.parse(raw);
       const list = o && Array.isArray(o.entries) ? o.entries : [];
       this.entries = list
-        .filter(function (e) { return e && isFinite(Number(e.asset)); })
+        .filter(function (e) { return e && e.ab === this.group && isFinite(Number(e.asset)); })
         .map(function (e) {
           return {
             runId: String(e.runId || ""), asset: Number(e.asset), rank: String(e.rank || ""),
@@ -303,6 +304,7 @@ export class LocalLeaderboard {
   /** 표준판만 제출한다(호출부가 자격을 판정해 부름). */
   submit(run) {
     const r = run || {};
+    if (r.ab !== this.group) return {ok:false, reason:"group"};
     const asset = Math.round(Number(r.asset) || 0);
     if (asset <= 0) return { ok: false, reason: "empty" };
     const runId = String(r.runId || "run");

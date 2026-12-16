@@ -166,7 +166,7 @@ function currentSearch() {
 const ab = new AbTest({ storage: safeStorage(), search: currentSearch() });
 const analytics = new Telemetry({ storage: safeStorage(), context: { ab: ab.group } });
 const daily = new DailyReward({ reward: ECONOMY.daily || { time: 1 } });
-const board = new LocalLeaderboard({ storage: safeStorage() });
+const board = new LocalLeaderboard({ storage: safeStorage(), group: ab.group });
 /** 광고 요청 중 이중 탭 잠금 — 판당 상한은 S.run.ads 가 센다 */
 const adGate = { busy: false };
 
@@ -257,6 +257,10 @@ function spendItem(kind) {
   }
   if (stockItemCount(kind) > 0) {
     S.purchased[kind] -= 1;
+    if (S.run) {
+      S.run.usedStock = true;
+      updateStandardFlag();
+    }
     saveState();
     refreshItemBadges();
     return "purchased";
@@ -276,6 +280,7 @@ function newRun() {
     ab: ab.group,
     limit: ab.sec,
     startedAt: Date.now(),
+    peak: 0,
     stockTime: 0,       // 영구 재고 시간권 사용 횟수(표준 랭킹 제외 사유)
     ads: 0,             // 보상형 광고 시청 횟수(판당 상한 ECONOMY.adPerRun)
     rescue: 0,          // 위험선 구제·부활 횟수
@@ -302,6 +307,7 @@ function standardReason(run) {
   const r = run || S.run;
   if (!r) return "";
   if (r.stockTime > 0) return "영구 재고 시간권 사용";
+  if (r.usedStock) return "보관함 아이템 사용";
   if (r.ads > 0) return "광고 사용";
   if (r.rescue > 0) return "긴급 구제 사용";
   return "";
@@ -311,7 +317,7 @@ function isStandardRun(run) { return standardReason(run) === ""; }
 /** HUD·결과 모달의 표준 랭킹 표시를 현재 판에 맞춘다 */
 function updateStandardFlag() {
   const ok = isStandardRun();
-  const full = ok ? "🏆 표준 랭킹 도전 중 · 무료 아이템만 사용" : "🏆 표준 랭킹 제외 — " + standardReason();
+  const full = ok ? "🏆 기록 도전 중" : "🏆 표준 랭킹 제외 — " + standardReason();
   if (elStdFlag) {
     if (elStdFlag.textContent !== full) elStdFlag.textContent = full;
     if (elStdFlag.classList) elStdFlag.classList.toggle("out", !ok);
@@ -333,17 +339,18 @@ function finishRun(reason) {
   if (reason === "win") run.won = true;
   S.asset = recomputeAsset();
   if (S.asset > S.best) { S.best = S.asset; saveState(); }
+  run.peak = Math.max(S.asset, run.peak);
   const standard = isStandardRun(run);
   analytics.record("game_end", {
-    game: run.index, reason: reason, asset: S.asset, best: S.best,
+    game: run.index, reason: reason, peak: run.peak, asset: S.asset, best: S.best,
     durationMs: Date.now() - run.startedAt, standard: standard,
     stockTime: run.stockTime, ads: run.ads, rescue: run.rescue,
     merges: S.merges, drops: S.drops, won: run.won,
   });
   let place = 0;
   if (standard) {
-    const info = rankInfo(S.asset);
-    const res = board.submit({ asset: S.asset, rank: info.rank.name, runId: run.id, ab: run.ab, at: Date.now(), reason: reason });
+    const info = rankInfo(run.peak);
+    const res = board.submit({ asset: run.peak, rank: info.rank.name, runId: run.id, ab: run.ab, at: Date.now(), reason: reason });
     if (res && res.ok) place = res.place;
   }
   updateStandardFlag();
@@ -780,12 +787,8 @@ function endByTime() {
   if (tr) tr.textContent = `${info.rank.emoji} ${info.rank.name}`;
   const cnt = document.getElementById("timeUpCnt");
   if (cnt) cnt.textContent = itemCount("time");
-  const fin = finishRun("time");
-  updateStandardFlag();
   refreshAdUI();
-  if (fin && fin.standard && fin.place) toast("⏰ 시간 종료! 표준 랭킹 " + fin.place + "위 기록 🏆");
-  else if (fin && fin.standard) toast("⏰ 시간 종료! 표준 랭킹에 기록했어요 🏆");
-  else toast("⏰ 시간 종료! 광고로 20초 더 달릴 수 있어요");
+  toast(isStandardRun() ? "다시 시작하면 이번 판 최고 자산을 기록해요" : "시간이 다 됐어요");
   setTimeout(() => openModal(mdTimeUp), 320);
 }
 
@@ -898,6 +901,7 @@ function resolveGold() {
    HUD
    ------------------------------------------------------------ */
 function updateHUD() {
+  if (S.run && !S.run.ended) S.run.peak = Math.max(S.run.peak, S.asset);
   const txt = fmtWon(S.asset);
   elAsset.textContent = txt;
   if (S.asset > S.best) { S.best = S.asset; saveState(); }
@@ -1253,6 +1257,10 @@ function renderShopOwned(kind) {
 }
 
 function startOver() {
+  // 다시 시작 = 이어하기 거절 확정. 이때까지는 등수도 최종 계측도 남기지 않는다.
+  if (S.run && !S.run.ended && (S.timeUp || world.gameOver)) {
+    finishRun(S.timeUp ? "time" : "line");
+  }
   world.reset([]);
   fx.clear();
   fever.reset();
@@ -1320,10 +1328,7 @@ function endGame() {
   vibrate([20, 60, 20]);
   const oa = document.getElementById("overAsset");
   if (oa) oa.textContent = fmtWon(S.asset);
-  const fin = finishRun("line");
-  updateStandardFlag();
   refreshAdUI();
-  if (fin && fin.standard && fin.place) toast("🏆 표준 랭킹 " + fin.place + "위에 기록!", 2400);
   setTimeout(() => openModal(mdOver), 260);
 }
 
@@ -1422,6 +1427,8 @@ function claimDaily(nowMs) {
 function buildRankList() {
   const list = document.getElementById("rankList");
   const rows = board.list();
+  const heading = document.getElementById("rankHeading");
+  if (heading) heading.textContent = ab.group + "초 · 최고 자산 순위";
   if (list) {
     list.textContent = "";
     if (!rows.length) {
@@ -1453,7 +1460,7 @@ function buildRankList() {
   const mine = document.getElementById("rankMine");
   if (mine) {
     mine.textContent = isStandardRun()
-      ? "이번 판은 표준 랭킹 대상이에요. (무료 아이템·구간 보너스만 사용)"
+      ? "이번 판은 기록 대상이에요. 승리하거나 다시 시작할 때 최고 자산을 남겨요."
       : "이번 판은 표준 랭킹에서 제외돼요 — " + standardReason();
   }
 }

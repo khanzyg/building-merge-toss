@@ -897,9 +897,10 @@ ctxTL.eval("window.__MERGE_GAME__.S.asset = 100000000; window.__MERGE_GAME__.upd
 names2 = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
 check("1억 돌파(milestone_100m) 기록", "milestone_100m" in names2, str(names2))
 ctxTL.eval("window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+check("이어하기 선택 전에는 제출 보류", ctxTL.eval("!board.list().length && analytics.events('game_end').length === 0"))
+ctxTL.eval("__frames(30); document.getElementById('btnTimeUpRestart')._l.click(); __frames(6);")
 end_ev = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events('game_end'))"))
 check("game_end(시간 종료) 1회 기록", len(end_ev) == 1 and end_ev[0]["reason"] == "time", str(end_ev))
-ctxTL.eval("__frames(30); document.getElementById('btnTimeUpRestart')._l.click(); __frames(6);")
 names3 = json.loads(ctxTL.eval("JSON.stringify(window.__MERGE_GAME__.analytics.events().map(function(e){return e.e;}))"))
 check("두 번째 판 시작 → second_game_start",
       "second_game_start" in names3 and names3.count("game_start") == 2, str(names3))
@@ -1049,6 +1050,7 @@ check("결과 모달에 제외 사유 표시", "제외" in ctxSR.eval("document.
 ctxSR.eval("__frames(30); document.getElementById('btnTimeUpRestart')._l.click(); __frames(6);")
 check("새 판은 다시 표준 자격", bool(ctxSR.eval("window.__MERGE_GAME__.isStandardRun()")))
 ctxSR.eval("__drop(0.4); __frames(40); window.__MERGE_GAME__.timeAtk.left = 0.1; __frames(60);")
+ctxSR.eval("startOver()")
 lb1 = json.loads(ctxSR.eval("JSON.stringify(window.__MERGE_GAME__.board.list())"))
 check("표준 판은 로컬 랭킹에 기록", len(lb1) == 1 and lb1[0]["asset"] > 0, str(lb1))
 check("랭킹 기록에 A/B 군·계급 포함", lb1[0]["ab"] == 60 and lb1[0]["rank"] != "", str(lb1))
@@ -1093,6 +1095,16 @@ check("구제 사용 → 표준 자격 박탈",
 
 # ---------------------------------------------------------------
 print("\n" + "=" * 60)
+for kind in ("bomb", "swap", "undo"):
+    tc = new_engine()
+    tc.eval(f"__drop(.5); S.runItems.{kind}=0; addPurchasedItem('{kind}',1); spendItem('{kind}'); endByTime(); startOver();")
+    check(kind+" 보관함 사용은 랭킹 미제출", tc.eval("board.list().length===0"))
+check("광고 이어하기 기록 보류", ctxAD.eval("board.list().length===0"))
+check("두 시간군은 별도 순위", ctxSR.eval("""(() => {
+    const b90=new LocalLeaderboard({group:90,storage:localStorage});
+    return !b90.list().length && !b90.submit({asset:99,ab:60}).ok && b90.submit({asset:99,ab:90}).ok && board.list().length===1;
+})()"""))
+
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
 print(f"결과: {passed}/{total} 통과")
