@@ -198,16 +198,19 @@ function transact(kind, isAd, request, grant) {
   if (pendingReward || !S.run || S.won) return false;
   const ticket = pendingReward = { runId: S.run.id, kind, isAd };
   adGate.busy = isAd;
+  analytics.record(isAd ? "ad_request" : "purchase_start", {kind, mock:ECONOMY.mock});
   for (const id of ["btnShopPay", "btnRescue"]) document.getElementById(id).disabled = true;
   const current = () => pendingReward === ticket && ticket.runId === S.run?.id;
   const finish = (success) => {
     if (!current()) return;
     try {
       if (!success) {
+        analytics.record(isAd ? "ad_unavailable" : "purchase_cancel", {kind});
         toast(isAd ? "광고를 불러오지 못했어요. 횟수는 그대로예요" : "결제를 시작하지 못했어요");
         return;
       }
       const result = grant();
+      if (result !== false) analytics.record(isAd ? "ad_complete" : "purchase_grant", {kind, mock:ECONOMY.mock});
       if (result !== false && isAd) S.run.ads++;
       if (typeof result === "function") {
         // A committed purchase can hand back one immediate use after the lock.
@@ -234,6 +237,7 @@ function transact(kind, isAd, request, grant) {
 
 const themes = new ThemeManager({
   onChange: (theme) => {
+    analytics.record("theme", {id:theme.id});
     try {
       sfx.setBasePitch((theme.sound && theme.sound.basePitch) || 1);
       drawNextChip();
@@ -256,7 +260,11 @@ function queueBestSave() {
   if (bestTimer !== null) return;
   bestTimer = setTimeout(() => { bestTimer = null; saveState(true); }, 500);
 }
-window.addEventListener("pagehide", () => saveState(true));
+window.addEventListener("pagehide", () => {
+  saveState(true);
+  if (S.run?.firstDrop && !S.run.ended) analytics.record("leave", {game:S.run.index, peak:S.run.peak});
+  analytics.flush();
+});
 window.addEventListener("storage", e => {
   if (e.key === STORE_KEY && e.newValue) {
     loadState();
@@ -332,11 +340,13 @@ function spendItem(kind) {
   if (ITEM_KINDS.indexOf(kind) < 0) return null;
   if (runItemCount(kind) > 0) {
     S.runItems[kind] -= 1;
+    analytics.record("item_use", {kind, pool:"free"});
     refreshItemBadges();
     return "free";
   }
   if (stockItemCount(kind) > 0) {
     S.purchased[kind] -= 1;
+    analytics.record("item_use", {kind, pool:"stock"});
     if (S.run) {
       S.run.usedStock = true;
       updateStandardFlag();
@@ -366,7 +376,7 @@ function newRun() {
     rescue: 0,          // 위험선 구제·부활 횟수
     firstDrop: false,
     firstMerge: false,
-    milestone100m: false,
+    reached: new Set(),
     ended: false,
     endReason: null,
     won: false,
@@ -422,7 +432,7 @@ function finishRun(reason) {
     stockTime: run.stockTime, ads: run.ads, rescue: run.rescue,
     merges: S.merges, drops: S.drops, won: run.won,
   });
-  let place = 0;
+  let place = null;
   if (standard) {
     const info = rankInfo(run.peak);
     const res = board.submit({ asset: run.peak, rank: info.rank.name, runId: run.id, ab: run.ab, at: Date.now(), reason: reason });
@@ -433,12 +443,13 @@ function finishRun(reason) {
   return { standard: standard, place: place };
 }
 
-/* 1억(100,000,000원) 첫 돌파 — 계측만 */
 function checkMilestone() {
-  if (!S.run || S.run.milestone100m) return;
-  if (S.asset >= 100000000) {
-    S.run.milestone100m = true;
-    analytics.record("milestone_100m", { game: S.run.index, ms: Date.now() - S.run.startedAt });
+  if (!S.run?.firstDrop) return;
+  for (const m of [100,500,1000,3000,10000]) {
+    if (S.asset >= m * 1e6 && !S.run.reached.has(m)) {
+      S.run.reached.add(m);
+      analytics.record("milestone_" + m + "m", {ms: Date.now() - S.run.startedAt});
+    }
   }
 }
 
@@ -532,6 +543,7 @@ function dropAt(nx) {
   S.lastDrop = performance.now();
   if (S.run && !S.run.firstDrop) {
     S.run.firstDrop = true;
+    analytics.setContext({game:S.run.index});
     const run = S.run;
     S.starts = (S.starts || 0) + 1;
     analytics.record("game_start", { game: run.index, limit: run.limit });
@@ -578,6 +590,7 @@ function dropAt(nx) {
 
 /** 특수 토큰 생성 — 돌덩이(rock) / 황금 딱지(gold) */
 function spawnSpecial(kind, x) {
+  analytics.record("special", {kind});
   const cfg = kind === "rock" ? SPECIAL.rock : SPECIAL.gold;
   const r = cfg.r;
   const cx = clamp(x, r + 4, W - r - 4);
@@ -710,6 +723,7 @@ function plusText(gain, mult) {
    V2: 피버 / 계급 / 미션
    ------------------------------------------------------------ */
 function startFever() {
+  analytics.record("fever", {combo:S.combo});
   if (!fever.active) {
     fever.left = FEVER.duration;
     fever.total = FEVER.duration;
@@ -749,6 +763,7 @@ function renderRank(info) {
 
 let rankBannerTimer = null;
 function showRankBanner(info) {
+  analytics.record("promotion", {rank:info.index});
   const el = document.getElementById("rankBanner");
   if (el && el.classList) {
     el.textContent = `${info.rank.emoji} ${info.rank.name} 달성!`;
@@ -935,6 +950,7 @@ function dangerPressure() {
 }
 
 function completeMission(m) {
+  analytics.record("mission", {id:m.id});
   const before = runItemCount(m.reward);
   grantItem(m.reward, m.amount || 1);
   const granted = runItemCount(m.reward) - before;
@@ -1281,6 +1297,7 @@ function watchRewardedAd(unit, onGrant) {
 /** 웹 테스트용 모의 광고 — 3·2·1 카운트 뒤 보상 지급 */
 let mockAdTimer = null;
 function showMockAd(onDone) {
+  analytics.record("ad_impression", {mock:true});
   const ticket = pendingReward;
   const el = document.getElementById("adCount");
   openModal(mdAd);
@@ -1538,6 +1555,7 @@ function claimDaily(nowMs) {
     renderDaily();
     return false;
   }
+  analytics.record("daily_reward", {streak:res.streak});
   const n = (res.reward && res.reward.time) || 0;
   if (n > 0) addPurchasedItem("time", n);
   saveState();

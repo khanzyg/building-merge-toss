@@ -22,8 +22,8 @@ export const MS_DAY = 86400000;
 /** "?ab=60" / "?ab=90" → 60|90, 없으면 null (정규식만 써서 URLSearchParams 없이 동작) */
 export function groupFromSearch(search) {
   const s = String(search || "");
-  const m = /[?&]ab=(60|90)(?:&|$)/.exec(s);
-  return m ? Number(m[1]) : null;
+  const m = /[?&]ab=(\d+)(?:&|$)/.exec(s);
+  return m && AB_GROUPS.includes(Number(m[1])) ? Number(m[1]) : null;
 }
 
 /** 한국시간(UTC+9) 기준 'YYYY-MM-DD' — D1/D7 판정을 KST 로 통일한다. */
@@ -77,6 +77,7 @@ export class AbTest {
   }
 
   resolve() {
+    if (!AB_TEST.enabled) { this.group = AB_DEFAULT; this.source = "disabled"; return this; }
     const saved = this.read();
     this.savedGroup = saved ? saved.group : null;
 
@@ -96,7 +97,7 @@ export class AbTest {
       return this;
     }
     /* 3) 첫 방문 — 60/90 무작위 1회 배정 후 저장 */
-    this.group = this.rng() < 0.5 ? AB_GROUPS[0] : AB_GROUPS[1];
+    this.group = AB_GROUPS[Math.min(AB_GROUPS.length - 1, Math.floor(this.rng() * AB_GROUPS.length))];
     this.source = "random";
     this.write(this.group, "random");
     return this;
@@ -119,6 +120,11 @@ export class Telemetry {
     this.session = o.sessionId || makeSessionId();
     this.context = o.context || {};
     this.log = [];
+    this.funnel = {};
+    this.queue = [];
+    this.beacon = o.consent === true && typeof o.sendBeacon === "function" ? o.sendBeacon : null;
+    this.endpoint = this.beacon && /^\/[a-z0-9_/-]+$/i.test(o.endpoint || "") && !o.endpoint.startsWith("//") ? o.endpoint : null;
+    this.timer = null;
     this.restore();
   }
 
@@ -129,13 +135,15 @@ export class Telemetry {
       if (!raw) return;
       const o = JSON.parse(raw);
       if (o && Array.isArray(o.events)) this.log = o.events.slice(-this.limit);
+      if (o?.funnel && typeof o.funnel === "object") this.funnel = o.funnel;
+      if (this.endpoint && Array.isArray(o?.pending)) this.queue = o.pending.slice(-this.limit);
     } catch (e) { this.log = []; }
   }
 
   persist() {
     try {
       if (!this.storage) return;
-      this.storage.setItem(this.key, JSON.stringify({ session: this.session, events: this.log.slice(-this.limit) }));
+      this.storage.setItem(this.key, JSON.stringify({ session: this.session, events: this.log.slice(-this.limit), funnel: this.funnel, pending: this.queue }));
     } catch (e) { /* 용량 초과 등은 무시 — 메모리 버퍼로는 남는다 */ }
   }
 
@@ -146,15 +154,38 @@ export class Telemetry {
   }
 
   record(name, data) {
-    const e = Object.assign({ e: name, t: this.now(), s: this.session }, this.context, data || {});
+    const e = { ...data, ...this.context, e:name, t:this.now(), s:this.session };
     this.log.push(e);
-    if (this.log.length > this.limit) this.log.splice(0, this.log.length - this.limit);
-    this.persist();
-    /* 콘솔 조회용 — quickjs 등 console 이 없는 환경도 있다 */
-    if (typeof console !== "undefined" && console && typeof console.debug === "function") {
-      try { console.debug("[telemetry]", name, data || {}); } catch (err) {}
+    if (this.log.length > this.limit) this.log.shift();
+    // Stable counters are separate from the bounded debug log, no user identifiers.
+    if (AB_GROUPS.includes(e.ab)) {
+      const g = this.funnel[e.ab] ||= {assigned:0,starts:0,drops:0,merges:0,milestones:0,second:0,ends:0,wins:0};
+      const key = {ab_assigned:"assigned",game_start:"starts",first_drop:"drops",first_merge:"merges",
+        milestone_100m:"milestones",second_game_start:"second",game_end:"ends"}[name];
+      if (key) g[key]++;
+      if (name === "game_end" && e.reason === "win") g.wins++;
     }
+    if (this.endpoint) {
+      this.queue.push(e);
+      if (this.queue.length > this.limit) this.queue.shift();
+    }
+    if (this.timer === null) this.timer = setTimeout(() => {
+      this.timer = null;
+      if (this.queue.length >= 20) this.flush();
+      else this.persist();
+    }, 350);
     return e;
+  }
+
+  flush() {
+    // Local by default. Only an explicitly consented same-origin adapter may transmit.
+    if (this.endpoint && this.queue.length) {
+      const batch = this.queue.slice(0, 40);
+      try {
+        if (this.beacon(this.endpoint, JSON.stringify(batch))) this.queue.splice(0,batch.length);
+      } catch (e) { /* keep for the next lifecycle flush */ }
+    }
+    this.persist();
   }
 
   events(name) {
@@ -185,7 +216,8 @@ export class Telemetry {
     return {
       events: ev.length,
       sessions: s1,
-      groups: groups,
+      groups: Object.fromEntries(Object.entries(this.funnel).map(([k,v]) => [k,v.assigned])),
+      byGroup: JSON.parse(JSON.stringify(this.funnel)),
       gameStarts: counts.game_start || 0,
       firstDrops: counts.first_drop || 0,
       firstMerges: counts.first_merge || 0,
@@ -200,6 +232,8 @@ export class Telemetry {
 
   clear() {
     this.log = [];
+    this.queue = [];
+    this.funnel = {};
     this.persist();
   }
 }
@@ -321,7 +355,7 @@ export class LocalLeaderboard {
     this.persist();
     let place = 0;
     for (let i = 0; i < this.entries.length; i++) if (this.entries[i].runId === runId) place = i + 1;
-    return { ok: true, place: place, entry: this.entries[place - 1] || null };
+    return { ok: place > 0, place: place || null, entry: this.entries[place - 1] || null };
   }
 
   clear() {

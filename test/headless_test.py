@@ -1167,6 +1167,25 @@ check("피버 표시만 카운트업",tc.eval("assetRoll!==null && S.asset===3e8
 tc.eval("__frames(20)")
 check("피버 금액 240ms 후 확정",tc.eval("assetRoll===null && elAsset.textContent===fmtWon(S.asset)"))
 
+tc = new_engine()
+tc.eval("""
+ var sent=0; const local=new Telemetry({context:{ab:60},sessionId:"fixture",limit:20,sendBeacon(){sent++},endpoint:"/qa"});
+ local.record("ab_assigned",{group:60}); local.record("game_start"); local.record("first_drop");
+ local.setContext({ab:90});local.record("ab_assigned",{group:90});local.record("game_start");local.record("first_drop");local.record("first_merge");
+ for(let i=0;i<35;i++) local.record("mission");
+ local.record("game_end",{reason:"win",e:"other",s:"not-a-session",ab:60});local.flush();
+ var by=local.summary().byGroup;
+""")
+check("60초/90초 분리 집계",tc.eval("by[60].starts===1 && !by[60].merges && by[90].merges===1 && by[90].wins===1"))
+check("20건 제한 이후 배정 분모 보존",tc.eval("local.events().length===20 && by[60].assigned===1 && by[90].assigned===1"))
+check("동의 없는 전송 차단·메타값 보호",tc.eval("!sent && local.events('game_end')[0].s==='fixture'"))
+tc.eval("var tx=new Telemetry({context:{ab:60},endpoint:'/qa',consent:true,sendBeacon(){return ++sent>1}});tx.record('first_drop');tx.flush()")
+check("모의 큐 실패 시 보관",tc.eval("sent===1 && tx.queue.length===1"))
+tc.eval("tx.flush()")
+check("모의 큐 수락 후 비움",tc.eval("sent===2 && tx.queue.length===0"))
+tc.eval("AB_TEST.enabled=false")
+check("실험 중지 시 기본군",tc.eval("new AbTest({search:'?ab=90'}).group===AB_TEST.default"))
+
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
 print(f"결과: {passed}/{total} 통과")
