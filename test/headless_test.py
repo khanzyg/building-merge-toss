@@ -1160,6 +1160,12 @@ check("DPR 상한과 정적 HUD",tc.eval("DPR<=2 && hudNode('goal')===document.g
 tc.eval("__drop(.5);__frames(3);var simTime=S.playClock; openModal(mdRank);__frames(100)")
 check("일시정지에서 콤보 시계도 정지", tc.eval("simTime>0 && S.playClock===simTime"))
 
+tc = new_engine()
+tc.eval("__drop(.4);__frames(5);fever.left=2;S.asset=3e8;updateHUD();__frames(4)")
+check("피버 표시만 카운트업",tc.eval("assetRoll!==null && S.asset===3e8 && elAsset.textContent!==fmtWon(S.asset)"))
+tc.eval("__frames(20)")
+check("피버 금액 240ms 후 확정",tc.eval("assetRoll===null && elAsset.textContent===fmtWon(S.asset)"))
+
 passed = sum(1 for _, ok, _ in results if ok)
 total = len(results)
 print(f"결과: {passed}/{total} 통과")

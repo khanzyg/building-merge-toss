@@ -651,7 +651,7 @@ function handleMerge(nb, lv, x, y) {
   }
 
   /* ---- 콤보 팝업: 2 COMBO! / 3 COMBO! … ---- */
-  if (S.combo >= 2 && !feverJustStarted) {
+  if (S.combo >= 2 && !feverJustStarted && lv < MAXLV) {
     const label = S.combo >= 5 ? `FEVER! ×${S.combo}` : `${S.combo} COMBO!`;
     bigBanner(clamp(x, W * 0.28, W * 0.72), Math.max(y - nb.r - 22, H * 0.3),
       label, S.combo >= 4 ? (themes.palette.gold || "#e0a11c") : (themes.palette.accent || "#e2703a"),
@@ -695,7 +695,8 @@ function bigBanner(x, y, text, color, size) {
   // 큰 배너는 위로 밀고, 작은 배너는 위쪽 공간이 있으면 위로(아래는 DANGER 선과 겹친다)
   let shift = 0;
   if (bannerLane) shift = size >= 22 ? -bannerLane * (size + 12) : (y < 150 ? -bannerLane * 24 : bannerLane * 26);
-  fx.banner(x, y + shift, text, color, size);
+  // Simultaneous messages yield to the first beat.
+  fx.banner(x, clamp(y + shift, 24, H - 24), text, color, size * (1 - 0.11 * bannerLane));
 }
 
 function plusText(gain, mult) {
@@ -763,7 +764,7 @@ function showRankBanner(info) {
 function updateRank() {
   const r = ranks.update(S.asset);
   renderRank(r.info);
-  if (r.up) showRankBanner(r.info);
+  if (r.up && !world.bodies.some(b => b.level === MAXLV)) showRankBanner(r.info);
 }
 
 function updateMissionChip() {
@@ -1000,10 +1001,29 @@ function resolveGold() {
 /* ------------------------------------------------------------
    HUD
    ------------------------------------------------------------ */
+// A short, same-direction ease. Scoring never reads the animated value.
+let assetRoll = null;
+function drawAssetRoll() {
+  if (!assetRoll) return;
+  const p = clamp((S.playClock - assetRoll.at) / 0.24, 0, 1);
+  if (p >= 1 || paused() || !fever.active || reducedMotion()) {
+    assetRoll = null;
+    textIfChanged(elAsset, fmtWon(S.asset));
+    return;
+  }
+  const value = assetRoll.to - (assetRoll.to - assetRoll.from) * (1 - p) ** 3;
+  textIfChanged(elAsset, fmtWon(Math.round(value)));
+}
+function reducedMotion() {
+  return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
 function updateHUD() {
   if (S.run && !S.run.ended) S.run.peak = Math.max(S.run.peak, S.asset);
-  const txt = fmtWon(S.asset);
-  textIfChanged(elAsset, txt);
+  if (S.asset > S.shownAsset && fever.active && !paused() && !reducedMotion()) {
+    assetRoll = { from:S.shownAsset, to:S.asset, at:S.playClock };
+  } else if (S.asset !== S.shownAsset) assetRoll = null;
+  S.shownAsset = S.asset;
+  if (!assetRoll) textIfChanged(elAsset, fmtWon(S.asset));
   if (S.asset > S.best) { S.best = S.asset; queueBestSave(); }
   elBest.textContent = fmtWon(S.best);
 
@@ -1364,6 +1384,8 @@ function startOver() {
   S.combo = 0;
   S.lastMergeAt = -Infinity;
   S.playClock = 0;
+  S.shownAsset = 0;
+  assetRoll = null;
   S.merges = 0;
   S.drops = 0;
   S.feverBonus = 0;
@@ -2100,7 +2122,7 @@ function drawPreviewBlock() {
   if (world.gameOver || S.won || S.itemMode) return;
   const L = S.rockIncoming ? SPECIAL.rock : LEVELS[S.current];
   const cx = clamp(S.aim * W, L.r + 4, W - L.r - 4);
-  const bob = S.aiming ? 0 : Math.sin(performance.now() / 420) * 2.4;
+  const bob = S.aiming || reducedMotion() ? 0 : Math.sin(performance.now() / 420) * 2.4;
   const ghost = {
     level: S.current,
     x: cx,
@@ -2161,7 +2183,7 @@ function render() {
 
   // 화면 흔들림
   let ox = 0, oy = 0;
-  if (S.shakeT > 0) {
+  if (!reducedMotion() && S.shakeT > 0) {
     const k = S.shakeT * S.shakeT;
     const now = performance.now();
     ox = Math.sin(now / 17) * S.shakeMag * k;
@@ -2172,7 +2194,7 @@ function render() {
   ctx.translate(ox, oy);
 
   /* 스케일 펀치 — 고레벨 합체 순간 화면이 살짝 부풀었다 돌아온다 */
-  if (S.punch > 0) {
+  if (!reducedMotion() && S.punch > 0) {
     const k = 1 + 0.014 * S.punch;
     ctx.translate(W / 2, H / 2);
     ctx.scale(k, k);
@@ -2183,9 +2205,9 @@ function render() {
   drawDropGuide();
   for (const b of world.bodies) drawBlock(b);
   drawPreviewBlock();
-  if (fever.active) drawFeverOverlay();
+  if (fever.active && !reducedMotion()) drawFeverOverlay();
   fx.draw(ctx);
-  if (S.urgent) drawUrgentOverlay();
+  if (S.urgent && !reducedMotion()) drawUrgentOverlay();
 
   ctx.restore();
 
@@ -2285,6 +2307,7 @@ function frame(now) {
     S.heartT = 0;
   }
 
+  drawAssetRoll();
   fx.update(raw, W, H);
   render();
   requestAnimationFrame(frame);
