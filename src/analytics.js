@@ -246,6 +246,10 @@ export class DailyReward {
     const o = opts || {};
     this.now = typeof o.now === "function" ? o.now : function () { return Date.now(); };
     this.reward = o.reward || { time: 1 };
+    this.missions = 0;
+    this.week = "";
+    this.weekly = 0;
+    this.weekPaid = false;
     this.lastClaim = null;   // 'YYYY-MM-DD'
     this.streak = 0;
     this.claims = 0;
@@ -254,6 +258,10 @@ export class DailyReward {
   hydrate(o) {
     if (!o || typeof o !== "object") return this;
     if (typeof o.lastClaim === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.lastClaim)) this.lastClaim = o.lastClaim;
+    this.week = typeof o.week === "string" ? o.week : "";
+    this.weekPaid = o.weekPaid === true;
+    this.missions = Number.isSafeInteger(o.missions) && o.missions >= 0 ? o.missions : 0;
+    this.weekly = Number.isSafeInteger(o.weekly) && o.weekly >= 0 ? o.weekly : 0;
     const s = Number(o.streak);
     if (isFinite(s) && s > 0) this.streak = Math.floor(s);
     const c = Number(o.claims);
@@ -261,15 +269,44 @@ export class DailyReward {
     return this;
   }
 
-  export() { return { lastClaim: this.lastClaim, streak: this.streak, claims: this.claims }; }
+  export() {
+    const { lastClaim, streak, claims, week, weekPaid, missions, weekly } = this;
+    return { lastClaim, streak, claims, week, weekPaid, missions, weekly };
+  }
+  rollWeek(ms) {
+    const midnight = Date.parse(this.today(ms) + "T00:00:00Z");
+    const day = (new Date(midnight).getUTCDay() + 6) % 7;
+    const monday = new Date(midnight - day * MS_DAY).toISOString().slice(0, 10);
+    if (!this.week || monday > this.week) {
+      this.week = monday; this.weekPaid = false; this.weekly = 0;
+    }
+  }
+  complete(ms) {
+    this.rollWeek(ms);
+    this.weekly++; this.missions++;
+    return this.weekly;
+  }
+  claimWeek(ms) {
+    this.rollWeek(ms);
+    if (this.weekPaid || this.weekly < this.reward.weeklyGoal) return 0;
+    this.weekPaid = true;
+    return this.reward.weeklyExtra;
+  }
+  nextTime(ms) {
+    const at = typeof ms === "number" ? ms : this.now();
+    const next = this.lastClaim === kstDate(at - MS_DAY) ? this.streak + 1 : 1;
+    return this.reward.time + (next % this.reward.every === 0 ? this.reward.extra : 0);
+  }
 
   today(ms) { return kstDate(typeof ms === "number" ? ms : this.now()); }
 
   status(ms) {
     const t = this.today(ms);
+    this.rollWeek(ms);
     return {
       today: t,
-      canClaim: this.lastClaim !== t,
+      canClaim: !this.lastClaim || this.lastClaim < t,
+      weekly:this.weekly, missions:this.missions, weekPaid:this.weekPaid,
       lastClaim: this.lastClaim,
       streak: this.streak,
       claims: this.claims,
@@ -280,12 +317,13 @@ export class DailyReward {
   claim(ms) {
     const base = typeof ms === "number" ? ms : this.now();
     const t = kstDate(base);
-    if (this.lastClaim === t) return { ok: false, reason: "already", today: t, streak: this.streak };
+    if (this.lastClaim && this.lastClaim >= t) return { ok: false, reason: "already", today: t, streak: this.streak };
+    const time = this.nextTime(base);
     const yesterday = kstDate(base - MS_DAY);
     this.streak = this.lastClaim === yesterday ? this.streak + 1 : 1;
     this.lastClaim = t;
     this.claims += 1;
-    return { ok: true, today: t, streak: this.streak, reward: this.reward };
+    return { ok: true, today: t, streak: this.streak, reward: { time } };
   }
 }
 

@@ -960,6 +960,9 @@ function dangerPressure() {
 
 function completeMission(m) {
   analytics.record("mission", {id:m.id});
+  daily.complete();
+  saveState();
+  renderDaily();
   const before = runItemCount(m.reward);
   grantItem(m.reward, m.amount || 1);
   const granted = runItemCount(m.reward) - before;
@@ -1543,7 +1546,14 @@ function renderDaily() {
   const streak = document.getElementById("dailyStreak");
   if (streak) streak.textContent = st.streak + "일";
   const reward = document.getElementById("dailyReward");
-  if (reward) reward.textContent = "⏱️ 시간 연장 아이템 ×" + ((ECONOMY.daily && ECONOMY.daily.time) || 1);
+  const opt = ECONOMY.daily;
+  if (reward) reward.textContent = st.canClaim ? "시간권 " + daily.nextTime() + "장" : "오늘 수령 완료";
+  textIfChanged(hudNode("weeklyProgress"), st.weekly + " / " + opt.weeklyGoal);
+  textIfChanged(hudNode("missionTotal"), "누적 " + st.missions + "개 · 연속 출석 " + opt.every + "일마다 시간권 " + opt.extra + "장 더!");
+  const weekly = hudNode("btnWeekly");
+  weekly.hidden = st.weekly < opt.weeklyGoal;
+  weekly.disabled = st.weekPaid;
+  weekly.textContent = st.weekPaid ? "이번 주 수령 완료" : "주간 시간권 " + opt.weeklyExtra + "장 받기";
   const btn = document.getElementById("btnDailyClaim");
   if (btn) {
     btn.textContent = st.canClaim ? "🎁 오늘 보상 받기" : "✅ 오늘은 이미 받았어요";
@@ -1557,7 +1567,7 @@ function renderDaily() {
 
 /** 오늘의 출석 보상 수령 — 성공 시 영구 재고에 시간권 +N */
 function claimDaily(nowMs) {
-  if (stockItemCount("time") + ECONOMY.daily.time > 99) { toast("시간권을 먼저 사용해 주세요"); return false; }
+  if (stockItemCount("time") + daily.nextTime(nowMs) > 99) { toast("시간권을 먼저 사용해 주세요"); return false; }
   const res = daily.claim(nowMs);
   if (!res.ok) {
     toast("오늘 보상은 이미 받았어요. 내일 또 만나요!");
@@ -2463,6 +2473,16 @@ bind("btnShopClose", "click", () => { if (!pendingReward) closeModal(mdShop); })
 /* V3-1: 일일 보상 · 표준 랭킹 */
 bind("btnDaily", "click", () => { sfx.ui(); renderDaily(); openModal(mdDaily); });
 bind("btnDailyClaim", "click", () => { sfx.unlock(); claimDaily(); });
+bind("btnWeekly", "click", () => {
+  if (stockItemCount("time") + ECONOMY.daily.weeklyExtra > 99) { toast("먼저 시간권을 사용해 주세요"); return; }
+  const n = daily.claimWeek();
+  if (n) {
+    addPurchasedItem("time", n);
+    analytics.record("weekly_reward", {amount:n});
+    toast("이번 주 미션 성공! 시간권 " + n + "장을 받았어요");
+  }
+  renderDaily();
+});
 bind("btnDailyClose", "click", () => closeModal(mdDaily));
 bind("btnRank", "click", () => { sfx.ui(); buildRankList(); openModal(mdRank); });
 bind("btnRankClose", "click", () => closeModal(mdRank));

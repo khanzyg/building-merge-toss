@@ -172,7 +172,7 @@ export const ECONOMY = {
   timePack: { price: 990, amount: 3, product: "time_pack_990" },  // 시간 연장 3개 충전(첫 유료 상품)
   themePack:  { price: 990, product: "theme_pack_990" },         // (예정) 유료 테마
   adPerRun: 1,                                                     // 한 판 보상형 광고 상한(모든 진입점 합산)
-  daily: { time: 1 },                                              // 일일 출석 보상(영구 재고 시간권 +1, 모의)
+  daily: { time: 1, every: 3, extra: 1, weeklyGoal: 10, weeklyExtra: 2 },                                              // 일일 출석 보상(영구 재고 시간권 +1, 모의)
 };
 
 /** 연출/사운드 튜닝 */
