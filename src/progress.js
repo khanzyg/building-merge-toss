@@ -250,27 +250,25 @@ export class SpecialScheduler {
     this.rocks = 0;
     this.golds = 0;
   }
-  next(asset = 0) {
+  next(asset = 0, active = 0) {
     this.drops += 1;
     const c = this.cfg;
 
-    // 1) 예고해 둔 돌덩이 — 다음 드롭에서 확률 판정
+    // 예고 시 확률을 결정해 예고가 빗나가지 않게 한다.
     if (this.rockWarn) {
-      this.rockWarn = false;
+      if (--this.rockWarn > 0) return null;
+      this.lastRock = this.drops;
+      if (active >= c.rock.maxActive) return null;
+      this.rocks++;
+      return "rock";
+    }
+    if (asset >= c.rock.minAsset && active < c.rock.maxActive &&
+        this.drops - this.lastRock >= c.rock.everyDrops) {
       this.lastRock = this.drops;
       if (this.rng() < c.rock.chance) {
-        this.rocks += 1;
-        return "rock";
+        this.rockWarn = Math.max(1, c.rock.warnDrops);
+        return "warn";
       }
-      // 불발이면 잠시 쉬었다가 다시
-      this.lastRock = this.drops;
-      return null;
-    }
-
-    // 2) 돌덩이 후보 → 예고만
-    if (asset >= c.rock.minAsset && this.drops - this.lastRock >= c.rock.everyDrops) {
-      this.rockWarn = true;
-      return "warn";
     }
 
     // 3) 황금 딱지

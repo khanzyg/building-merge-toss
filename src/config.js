@@ -26,7 +26,7 @@ export const LEVELS = [
   { name: "500원",      short: "500",  emoji: "🪙", value: 500,         r: 23, tint: "#dbe5f0", tint2: "#7e8b9d", dark: false },
   { name: "만원",       short: "만원", emoji: "💵", value: 10000,       r: 28, tint: "#9fd9b5", tint2: "#2f7a54", dark: false },
   { name: "오만원",     short: "5만",  emoji: "💴", value: 50000,       r: 34, tint: "#ffe89a", tint2: "#cf9400", dark: false },
-  { name: "금괴",       short: "금괴", emoji: "🥇", value: 1000000,     r: 40, tint: "#ffef9e", tint2: "#b98600", dark: false },
+  { name: "금괴",       short: "금괴", emoji: "🥇", value: 10000000,    r: 40, tint: "#ffef9e", tint2: "#b98600", dark: false },
   { name: "원룸",       short: "원룸", emoji: "🏠", value: 100000000,   r: 47, tint: "#e6d3b4", tint2: "#a9834f", dark: false },
   { name: "오피스텔",   short: "오피스텔", emoji: "🏢", value: 300000000, r: 54, tint: "#a9c2ff", tint2: "#3f5aa8", dark: true },
   { name: "아파트",     short: "아파트", emoji: "🏬", value: 800000000, r: 62, tint: "#c7b3ff", tint2: "#5b3fa0", dark: true },
@@ -38,6 +38,17 @@ export const MAXLV = LEVELS.length - 1;
 
 /** 첫 드롭 분포(레벨 인덱스) — 100원 50%, 500원 37.5%, 만원 12.5% */
 export const START_LV = [0, 0, 0, 0, 1, 1, 1, 2];
+
+// 목표: 1.0회/초 양 군 10억 ≥40%, 30억 ≥20%; 1.2회/초 Lv9 ≥5%, 90초군 우세.
+// Lv9 = Lv2 128개. 첫 금괴 뒤 약 1.25개, 원룸 뒤 평균 1.875개씩 공급.
+export const DROP_TIERS = [
+  { min: 100000000, pool: [2, 2, 2, 3, 3, 3, 3, 4] },
+  { min: 10000000, pool: [1, 2, 2, 2, 3, 3] },
+  { min: 0, pool: START_LV },
+];
+export function dropPool(asset) {
+  return DROP_TIERS.find(t => asset >= t.min).pool;
+}
 
 /** 물리 상수 — 기존 41/41 테스트를 통과한 값 그대로. 함부로 바꾸지 말 것. */
 export const LOGIC = {
@@ -57,7 +68,7 @@ export const LOGIC = {
 /** 부동산 계급 — 자산(원)이 min 이상이면 그 계급. 마지막 계급엔 상한 없음. */
 export const RANKS = [
   { min: 0,             name: "반지하 월세",    short: "반지하", emoji: "🕳️", color: "#9a8163" },
-  { min: 50000000,      name: "전세 입성",      short: "전세",   emoji: "🔑", color: "#b98a2e" },
+  { min: 10000000,      name: "전세 입성",      short: "전세",   emoji: "🔑", color: "#b98a2e" },
   { min: 500000000,     name: "수도권 자가",    short: "내 집",  emoji: "🏠", color: "#3f8f6a" },
   { min: 3000000000,    name: "꼬마빌딩",       short: "꼬마빌딩", emoji: "🏢", color: "#3f6ac0" },
   { min: 10000000000,   name: "강남 건물주",    short: "강남",   emoji: "👑", color: "#d4900f" },
@@ -87,10 +98,9 @@ export const TIME_ATTACK = {
   itemSec: 15,        // 시간 연장 아이템 1개(초)
   bonuses: [
     { at: 100000000,   sec: 15, label: "1억" },     // 1억
-    { at: 500000000,   sec: 15, label: "5억" },     // 5억
-    { at: 1000000000,  sec: 15, label: "10억" },    // 10억
-    { at: 5000000000,  sec: 15, label: "50억" },    // 50억
-    { at: 10000000000, sec: 15, label: "100억" },   // 100억
+    { at: 300000000,   sec: 15, label: "3억" },
+    { at: 800000000,   sec: 15, label: "8억" },
+    { at: 3000000000,  sec: 15, label: "30억" },
   ],
 };
 
@@ -110,6 +120,7 @@ export const SPECIAL = {
   rock: {
     minAsset: 10000000,   // 1,000만원 이상부터 등장
     everyDrops: 7,        // 최소 7회 드롭마다 등장 후보
+    maxActive: 1,
     chance: 0.5,          // 후보일 때 실제 등장 확률
     warnDrops: 1,         // 등장 1드롭 전 예고
     r: 30,

@@ -14,7 +14,7 @@
             지폐·동전 파티클 · 남은 5초 심박수 경고 · 철거 폭탄(🧨)
    ============================================================ */
 
-import { LEVELS, MAXLV, START_LV, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
+import { LEVELS, MAXLV, START_LV, dropPool, LOGIC, THEME, ECONOMY, FX, STORE_KEY, STORE_KEY_LEGACY, RANKS, FEVER, MISSIONS, SPECIAL, TIME_ATTACK } from "./config.js?v=14";
 import { TAU, clamp, rand, fmtWon, roundRect, vibrate } from "./util.js?v=14";
 import { AbTest, Telemetry, DailyReward, LocalLeaderboard } from "./analytics.js?v=14";
 import { PhysicsWorld } from "./physics.js?v=14";
@@ -382,7 +382,8 @@ function resize() {
    블록 큐 / 드롭
    ------------------------------------------------------------ */
 function rollLevel() {
-  return START_LV[Math.floor(Math.random() * START_LV.length)];
+  const pool = dropPool(S.asset);
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 function refillQueue() {
   while (S.queue.length < 3) S.queue.push(rollLevel());
@@ -452,11 +453,11 @@ function dropAt(nx) {
   }
 
   // 돌발 특수 블록 판정 (예고 → 등장)
-  const ev = specials.next(S.asset);
+  const ev = specials.next(S.asset, world.bodies.filter(b => b.token === "rock").length);
+  S.rockIncoming = specials.rockWarn === 1;
   if (ev === "warn") {
-    S.rockIncoming = true;
     fx.banner(W / 2, H * 0.34, "🪨 세금 폭탄 예고!", themes.palette.danger || "#c9452f", 22);
-    toast("다음 드롭에 세금 폭탄이 떨어져요! 폭탄 아이템으로만 부술 수 있어요");
+    toast(SPECIAL.rock.warnDrops + "번 뒤에 세금 폭탄이 떨어져요! 폭탄 아이템으로만 부술 수 있어요");
     sfx.warn();
     vibrate([10, 60, 10]);
   } else if (ev === "rock") {

@@ -483,14 +483,14 @@ for entry in manifest.get("themes", []):
 print("\n=== 12. 부동산 계급 게이지 ===")
 ctx9 = new_engine(random_value=0.0)
 ranks = json.loads(ctx9.eval("""
-  JSON.stringify([0, 49999999, 50000000, 1750000000, 5000000000, 35000000000]
+  JSON.stringify([0, 9999999, 10000000, 1750000000, 5000000000, 35000000000]
     .map(function(v){ var i = window.__MERGE_GAME__.rankInfo(v);
       return { i: i.index, name: i.rank.name, pct: i.pct, to: i.toNext }; }))
 """))
 print("    " + " / ".join(f'{r["name"]}({r["pct"]}%)' for r in ranks))
 check("0원 = 반지하 월세", ranks[0]["name"] == "반지하 월세" and ranks[0]["pct"] == 0, str(ranks[0]))
-check("4,999만원도 반지하 월세", ranks[1]["name"] == "반지하 월세", str(ranks[1]))
-check("5천만원 = 전세 입성 0%", ranks[2]["name"] == "전세 입성" and ranks[2]["pct"] == 0, str(ranks[2]))
+check("999만원도 반지하 월세", ranks[1]["name"] == "반지하 월세", str(ranks[1]))
+check("1천만원 = 전세 입성 0%", ranks[2]["name"] == "전세 입성" and ranks[2]["pct"] == 0, str(ranks[2]))
 check("17.5억 = 수도권 자가 50%", ranks[3]["name"] == "수도권 자가" and abs(ranks[3]["pct"] - 50) <= 1, str(ranks[3]))
 check("300억 = 대한민국 재벌", ranks[5]["name"] == "대한민국 재벌" and ranks[5]["pct"] == 100, str(ranks[5]))
 
@@ -637,6 +637,12 @@ check("예고 다음 드롭에 돌덩이 등장", sched[7] == "rock", str(sched)
 check("돌덩이 직후엔 돌덩이가 또 나오지 않음", sched[8] != "rock", str(sched))
 
 print("\n=== 16. 손맛 · 착지 예측 ===")
+check("예고 폭과 돌 동시 상한", ctx14.eval("""(() => {
+  const cfg={...SPECIAL,rock:{...SPECIAL.rock,everyDrops:1,warnDrops:2}}, s=new SpecialScheduler(cfg,()=>0);
+  return s.next(2e7,1)!=='warn' && s.next(2e7)==='warn' && s.next(2e7)===null && s.next(2e7)==='rock';
+})()"""))
+check("구간마다 재료 상승", ctx14.eval("dropPool(0)===START_LV && Math.min(...dropPool(1e7))===1 && Math.min(...dropPool(1e8))===2"))
+
 ctx15 = new_engine(random_value=0.0)
 ctx15.eval("""
   (function(){ var G = window.__MERGE_GAME__;
@@ -706,10 +712,10 @@ ctxA.eval("window.__MERGE_GAME__.updateHUD();")
 check("같은 구간 재지급 없음", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 45) < 0.01,
       f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
 ctxA.eval("window.__MERGE_GAME__.S.asset = 500000000; window.__MERGE_GAME__.updateHUD();")
-check("5억 돌파 → +15초", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 60) < 0.01,
+check("3억 돌파 → +15초", abs(float(ctxA.eval("window.__MERGE_GAME__.timeAtk.left")) - 60) < 0.01,
       f"left={float(ctxA.eval('window.__MERGE_GAME__.timeAtk.left')):.2f}")
-check("보너스 구간 5개(1·5·10·50·100억)",
-      len(json.loads(ctxA.eval("JSON.stringify(window.__MERGE_GAME__.TIME_ATTACK.bonuses)"))) == 5,
+check("보너스 구간 4개(1·3·8·30억)",
+      len(json.loads(ctxA.eval("JSON.stringify(window.__MERGE_GAME__.TIME_ATTACK.bonuses)"))) == 4,
       str(len(json.loads(ctxA.eval("JSON.stringify(window.__MERGE_GAME__.TIME_ATTACK.bonuses)")))))
 
 print("\n=== 19. 시간 종료 → 이어하기 모달 · 광고 +20초 ===")
