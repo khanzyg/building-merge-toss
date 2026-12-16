@@ -1844,8 +1844,8 @@ function drawBlock(b, alpha = 1) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = L.dark ? "rgba(255,255,255,.95)" : "rgba(48,28,0,.92)";
-    ctx.fillText(L.emoji, 0, -th * 0.22);
-    if (r >= 20) {
+    ctx.fillText(b.level <= 1 ? L.short : L.emoji, 0, -th * 0.22);
+    if (b.level > 1 && r >= 20) {
       ctx.font = `800 ${Math.max(7, r * 0.34)}px -apple-system, "Apple SD Gothic Neo", sans-serif`;
       ctx.fillText(L.short, 0, -th * 0.22 + r * 0.72);
     }
@@ -2335,57 +2335,5 @@ function boot() {
     drawNextChip();
   }).catch(() => { /* 이모지 폴백으로 계속 */ });
 }
-
-/* 개발/테스트용 핸들 — test/headless_test.py 와 브라우저 콘솔에서 사용 */
-window.__MERGE_GAME__ = {
-  S, LEVELS, LOGIC, world, fx, themes, ECONOMY, RANKS, FEVER, SPECIAL, TIME_ATTACK,
-  ranks, missions, fever, specials, timeAtk,
-  RankTracker, MissionCycle, FeverState, SpecialScheduler, TimeAttack, rankInfo,
-  /* V3-1: A/B · 계측 · 일일 보상 · 표준 랭킹 */
-  ab, analytics, daily, board, adGate,
-  AbTest, Telemetry, DailyReward, LocalLeaderboard,
-  isStandardRun,
-  standardReason,
-  claimDaily,
-  renderDaily,
-  buildRankList,
-  itemCount,
-  spendItem,
-  addPurchasedItem,
-  addRunItem,
-  refreshAdUI,
-  updateStandardFlag,
-  adRemaining,
-  runLimitSec,
-  newRun,
-  finishRun,
-  endByTime,
-  extendTime,
-  useTimeItem,
-  awardTimeBonuses,
-  renderTime,
-  renderFever,
-  watchRewardedAd,
-  showMockAd,
-  modalOpen,
-  drop: (x01) => dropAt(x01),
-  step: (dt) => world.step(dt, W, H),
-  newGame: startOver,
-  endGame,
-  rescue,
-  useBomb,
-  doUndo,
-  doSwap,
-  spawnSpecial,
-  startFever,
-  completeMission,
-  upgradeBlock,
-  resolveGold,
-  predictLanding,
-  fmtWon,
-  updateHUD,
-  drawNextChip,
-  size: () => ({ W, H, DPR }),
-};
 
 boot();

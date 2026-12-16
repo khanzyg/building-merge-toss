@@ -36,6 +36,7 @@ MODULES = [
     "src/audio.js",
     "src/theme.js",
     "src/main.js",
+    "test/debug.js",
 ]
 
 

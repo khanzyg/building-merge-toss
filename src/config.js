@@ -23,7 +23,7 @@ export const STORE_KEY_LEGACY = "buildingMergeToss.v2";
  */
 export const LEVELS = [
   { name: "100원",      short: "100",  emoji: "🪙", value: 100,         r: 18, tint: "#f6c583", tint2: "#b3712f", dark: false },
-  { name: "500원",      short: "500",  emoji: "🪙", value: 500,         r: 23, tint: "#dbe5f0", tint2: "#7e8b9d", dark: false },
+  { name: "500원",      short: "500",  emoji: "🥈", value: 500,         r: 23, tint: "#dbe5f0", tint2: "#7e8b9d", dark: false },
   { name: "만원",       short: "만원", emoji: "💵", value: 10000,       r: 28, tint: "#9fd9b5", tint2: "#2f7a54", dark: false },
   { name: "오만원",     short: "5만",  emoji: "💴", value: 50000,       r: 34, tint: "#ffe89a", tint2: "#cf9400", dark: false },
   { name: "금괴",       short: "금괴", emoji: "🥇", value: 10000000,    r: 40, tint: "#ffef9e", tint2: "#b98600", dark: false },
@@ -179,7 +179,7 @@ export const FX = {
   comboWindow: 1.55,     // 이 시간 안에 연속 합체하면 콤보 상승
   floatRise: 52,         // 금액 텍스트 상승 속도(px/s)
   confetti: 22,          // 기본 색종이 개수 (V2: 더 크고 많이)
-  assetScale: 1.22,      // 블록 원 안에 그림을 그릴 때 확대 비율(테마가 덮어쓸 수 있음)
+  assetScale: 1,      // 블록 원 안에 그림을 그릴 때 확대 비율(테마가 덮어쓸 수 있음)
   shake: { lv4: 5.5, lv6: 8.5, lv8: 13, decay: 6.5 },   // 화면 흔들림(px, 초당 감쇠)
   hitstop: { lv4: 0.045, lv7: 0.06 },                   // 히트스톱(초) 45~60ms
   plate: 0.085,          // 종이 원판 두께(반지름 대비)

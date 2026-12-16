@@ -47,15 +47,29 @@ export const DEFAULT_THEME_LIST = [
   },
 ];
 
+const safeThemeId = id => typeof id === "string" && /^[a-z][a-z0-9-]{0,48}$/.test(id);
+const localArt = path => typeof path === "string" && /^assets\/[a-z0-9_-]+\.(png|webp|svg)$/.test(path);
+const themeColor = v => typeof v === "string" && /^#[a-f0-9]{6}$/i.test(v);
+const validScale = v => Number.isFinite(v) && v >= 0.5 && v <= 1;
+
 /** theme.json 스키마 검사 — 콘솔 경고 + 테스트에서 사용 */
 export function validateTheme(t) {
   const errs = [];
   if (!t || typeof t !== "object") return ["theme.json 이 객체가 아닙니다"];
-  if (!t.id) errs.push("id 없음");
+  if (!safeThemeId(t.id)) errs.push("id 없음");
   if (!t.name) errs.push("name 없음");
   if (!t.levels || !Array.isArray(t.levels)) errs.push("levels 배열 없음");
   else if (t.levels.length !== LEVELS.length) errs.push(`levels 는 ${LEVELS.length}개여야 합니다(현재 ${t.levels.length})`);
   if (!t.palette || typeof t.palette !== "object") errs.push("palette 없음");
+  else if (Object.entries(t.palette).some(([key, v]) =>
+    !Object.prototype.hasOwnProperty.call(FALLBACK_THEME.palette, key) || !themeColor(v))) errs.push("palette");
+  if (!t.block || !validScale(t.block.assetScale) || !themeColor(t.block.ring) ||
+      typeof t.block.label !== "boolean" || !/^rgba\(\d{1,3},\d{1,3},\d{1,3},0?\.\d+\)$/.test(t.block.shadow)) errs.push("block");
+  const pitch = t.sound?.basePitch;
+  if (!Number.isFinite(pitch) || pitch < 0.5 || pitch > 2) errs.push("sound");
+  if (Array.isArray(t.levels) && t.levels.some(l => !l || !localArt(l.asset) ||
+      (l.assetScale !== undefined && !validScale(l.assetScale)) ||
+      typeof l.label !== "string" || typeof l.emoji !== "string")) errs.push("levels");
   return errs;
 }
 
@@ -73,15 +87,22 @@ export class ThemeManager {
     this.themes = DEFAULT_THEME_LIST.map((t) => ({ ...t }));
     this.current = null;       // 적용된 theme.json + images
     this.images = [];          // levels[i] 그림
+    this.request = 0;
     this.loading = false;
     this.failed = false;
   }
 
   /** 목록 로드 + 기본 테마 적용. 실패해도 예외를 던지지 않는다. */
   async init(defaultId = THEME.default) {
+    const initial = this.request;
     const manifest = await fetchJSON(this.manifestPath);
     const list = manifest && Array.isArray(manifest.themes) ? manifest.themes : [];
-    if (list.length) this.themes = list;
+    const valid = list.filter(t => t && safeThemeId(t.id) &&
+      t.preview?.startsWith(this.base + "/" + t.id + "/") &&
+      localArt(t.preview.slice(this.base.length + t.id.length + 2)) &&
+      list.filter(x => x?.id === t.id).length === 1);
+    if (valid.length) this.themes = valid;
+    if (this.request !== initial) return {ok:false, reason:"stale"};
 
     let id = defaultId;
     try {
@@ -94,36 +115,36 @@ export class ThemeManager {
 
   /** 테마 적용: theme.json → CSS 변수 → 이미지 프리로드 */
   async apply(id, { persist = true } = {}) {
-    const entry = this.themes.find((t) => t.id === id) || { id };
-    if (entry.locked) return { ok: false, reason: "locked" };
-
-    const basePath = `${this.base}/${id}`;
-    let theme = await fetchJSON(`${basePath}/theme.json`);
-    if (!theme) {
-      // theme.json 이 없으면 이모지 기본 테마로 폴백(게임은 계속 돌아간다)
-      this.failed = true;
-      theme = { ...FALLBACK_THEME, id };
+    const entry = this.themes.find(t => t.id === id);
+    if (!entry || !safeThemeId(id)) return { ok: false, reason: "unknown" };
+    if (entry.locked || entry.price > 0) return { ok: false, reason: "locked" };
+    const request = ++this.request;
+    this.loading = true;
+    try {
+      const basePath = this.base + "/" + id;
+      const theme = await fetchJSON(basePath + "/theme.json");
+      if (request !== this.request) return {ok:false, reason:"stale"};
+      if (!theme || theme.id !== id || validateTheme(theme).length ||
+          theme.price !== entry.price || theme.locked) {
+        this.failed = true;
+        return {ok:false, reason:"invalid"};
+      }
+      const images = await Promise.all(theme.levels.map(l => loadImage(basePath + "/" + l.asset)));
+      if (request !== this.request) return {ok:false, reason:"stale"};
+      theme.palette = { ...FALLBACK_THEME.palette, ...theme.palette };
+      this.failed = false;
+      this.current = theme;
+      this.images = images;
+      this.basePath = basePath;
+      this.applyPalette(theme.palette);
+      if (persist) {
+        try { localStorage.setItem(THEME.storageKey, id); } catch (e) { /* 저장소 차단 */ }
+      }
+      this.onChange(theme, images);
+      return { ok:true, theme, images, missing:images.filter(im => !im).length };
+    } finally {
+      if (request === this.request) this.loading = false;
     }
-    const errs = validateTheme(theme);
-    if (errs.length && typeof console !== "undefined" && console) console.warn("[theme] " + id + " 스키마 경고: " + errs.join(", "));
-
-    // 이미지 프리로드
-    const images = await Promise.all(
-      LEVELS.map((_, i) => {
-        const lv = (theme.levels && theme.levels[i]) || {};
-        return lv.asset ? loadImage(`${basePath}/${lv.asset.replace(/^\.?\//, "")}`) : Promise.resolve(null);
-      })
-    );
-
-    this.current = theme;
-    this.images = images;
-    this.basePath = basePath;
-    this.applyPalette(theme.palette || FALLBACK_THEME.palette);
-    if (persist) {
-      try { localStorage.setItem(THEME.storageKey, id); } catch (e) { /* 무시 */ }
-    }
-    this.onChange(theme, images);
-    return { ok: true, theme, images, missing: images.filter((im) => !im).length };
   }
 
   /** 팔레트 → :root CSS 변수 (UI 전체가 즉시 바뀐다) */

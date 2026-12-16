@@ -39,8 +39,19 @@ export function loadImage(src) {
   return new Promise((resolve) => {
     if (typeof Image === "undefined") return resolve(null);
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    const timeout = setTimeout(() => finish(null), 6000);
+    function finish(value) {
+      clearTimeout(timeout);
+      img.onload = img.onerror = null;
+      resolve(value);
+    }
+    img.onload = async () => {
+      try {
+        if (img.decode) await img.decode();
+        finish(img);
+      } catch (e) { finish(null); }
+    };
+    img.onerror = () => finish(null);
     img.src = src;
   });
 }
