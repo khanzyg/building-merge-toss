@@ -29,7 +29,7 @@
  */
 
 const VERSION = '1.2.0';
-const KEY = 'pickle-desk-0903';                 // 앱 설정의 '릴레이 키'와 같아야 합니다
+const KEY = 'pickle-desk-0903';                 // 앱 설정의 '릴레이 키'와 같아야 합니다 · 운영에서는 다른 값으로 바꿔 두세요
 const SHEET_NAME = 'Tasks';
 const HEADERS = ['id', 'created_at', 'room_id', 'room_name', 'sender', 'text', 'status', 'reply', 'replied_at',
                  'proxy_reply', 'proxy_by', 'proxy_lock_at', 'final_by'];
@@ -51,7 +51,7 @@ const PROXY_DIGEST_SEED = [
   '대리 금지: 확정 약속·금액·일정 변경을 단정하지 않는다. 모르면 "본체가 확인할게요".',
   '최근 결정: 「뭉치 대리·초안」 배지를 먼저 띄우고, 본체가 「뭉치 확정」으로 교체한다.',
   '최근 결정: PC 오피스 자동 업데이트·고정 토큰·ngrok 고정 도메인.',
-  '주의: 마운자로·체중 같은 건강 정보는 아내 하랑 님 외에 발설 금지.',
+  '주의: 가족·건강 같은 사적인 정보는 발설 금지.',
   '주의: 새 유료 API 결제 금지 — PC 구독 CLI 를 먼저 쓴다.',
   '앱 규칙: 네이버 쇼핑 리뷰는 텍스트만.',
   '사실: 파일·링크는 실제로 확인한 것만 말한다. 확인 전이면 "확인 전"이라고 밝힌다.',
@@ -66,7 +66,7 @@ const TZ = 'Asia/Seoul';
 
 const PROP_BRIDGE_URL = 'BRIDGE_URL';
 const PROP_BRIDGE_TOKEN = 'BRIDGE_TOKEN';
-const DEFAULT_BRIDGE_URL = '';                   // 예: https://judo-schilling-carport.ngrok-free.dev
+const DEFAULT_BRIDGE_URL = '';                   // 예: https://<내-PC-터널주소>.ngrok-free.dev
 const DEFAULT_BRIDGE_TOKEN = '';                 // 비워 두고 스크립트 속성 사용을 권장
 
 /* ------------------------------------------------------------------ 진입점 */

@@ -36,7 +36,7 @@
    > 기존 `/exec` 주소는 그대로 씁니다. **저장만 하면 새 코드가 반영되지 않습니다.**
 5. 앱 `⚙ 설정` → **Apps Script 웹앱 URL**에 붙여넣기 → **연결 테스트** → `✅ 시트 연결됨`
 
-> 릴레이 키는 `Code.gs` 맨 위 `KEY` 값과 앱 설정의 `릴레이 키`가 같아야 합니다(기본 `pickle-desk-0903`).
+> 릴레이 키는 `Code.gs` 맨 위 `KEY` 값과 앱 설정의 `릴레이 키`가 같아야 합니다. 둘 다 설치용 기본값이 있으니 실제로 쓸 때는 다른 값으로 바꿔 두세요.
 
 ### 뭉치 답장이 오는 길
 
@@ -60,7 +60,7 @@ Apps Script `프로젝트 설정 → 스크립트 속성`에 추가:
 
 | 속성 | 값 |
 | --- | --- |
-| `BRIDGE_URL` | `https://judo-schilling-carport.ngrok-free.dev` |
+| `BRIDGE_URL` | `https://<내-PC-터널주소>` (ngrok 고정 도메인, `https://…ngrok-free.dev`) |
 | `BRIDGE_TOKEN` | PC 오피스 고정 토큰 |
 
 이렇게 하면 4대장 호출도 시트를 거쳐 가서, **브라우저에 토큰이 남지 않습니다.**
@@ -72,7 +72,7 @@ Apps Script `프로젝트 설정 → 스크립트 속성`에 추가:
 용민 님 PC에서 `start_office.bat` 을 실행하면 브리지 서버와 ngrok 터널이 뜹니다.
 (이미 돌고 있다면 그대로 두면 됩니다.)
 
-- 주소: `https://judo-schilling-carport.ngrok-free.dev`
+- 주소: `https://<내-PC-터널주소>` (PC 오피스 ⚙ 연결 정보에 저장된 ngrok 고정 도메인)
 - 상태 확인: `…/health` → `{"ok":true, "agents":["codex","claude","gemini","grok"]}`
 
 ### A. 릴레이 경유 (권장)
@@ -107,7 +107,7 @@ Apps Script `프로젝트 설정 → 스크립트 속성`에 추가:
   정규식 하드 가드로 **초안을 만들지 않고** `proxy_by=guard:…` 만 남깁니다. 상태는 `pending` 그대로라
   뭉치가 5분 레인에서 반드시 봅니다.
 - PC 설정(1회): PC 오피스 대시보드 `⚙ 연결 정보` → 릴레이 URL·키 저장
-  (또는 `POST /api/desk-relay-config "{\"relay_url\":\"…/exec\",\"relay_key\":\"pickle-desk-0903\"}"` — PC 로컬 전용).
+  (또는 `POST /api/desk-relay-config "{\"relay_url\":\"…/exec\",\"relay_key\":\"<릴레이 키>\"}"` — PC 로컬 전용).
   저장 파일은 `.office_desk_relay.json`(0600, gitignore).
 - 로그: `.office_desk_proxy_worker.log` · `start_office.bat --no-proxy` 로만 끌 수 있습니다.
 

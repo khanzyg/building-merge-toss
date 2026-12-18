@@ -3,7 +3,7 @@
 카카오톡 PC 버전을 그대로 닮은 **AI 단톡방**. 김용민 님 혼자 쓰는 1:1/단톡방에
 **뭉치(Pickle)** 와 PC의 **코덱스 · 클로드 · 제미나이 · 그록**이 들어와 대화합니다.
 
-- 앱: **https://khanzyg.github.io/building-merge-toss/desk/** (PIN `0903`)
+- 앱: **https://khanzyg.github.io/building-merge-toss/desk/** (4자리 PIN 화면 잠금)
 - 이모티콘 갤러리: **https://khanzyg.github.io/building-merge-toss/desk/stickers.html**
 - 작업함 시트: `Pickle Desk 작업함` (드라이브 비공개)
 - 뭉치 확인 주기: 5분 (`scheduled-actions/📬-피클데스크-시트-확인`)
@@ -25,7 +25,7 @@
 | 이모티콘 | 😊 버튼 → **300개** (뭉치 60 · 카피바라 60 · 4대장 60 · 리액션 120), 검색·최근 탭 |
 | 복사 | 뭉치·AI 답변 말풍선 옆 **📋** 한 번으로 클립보드 복사(모바일 방은 항상 표시) |
 | 테마 | 라이트/다크 (카톡 옐로 + 스카이블루 / 나이트 인디고) |
-| PIN | 4자리 화면 잠금, 기본 `0903`, 설정에서 변경 |
+| PIN | 4자리 화면 잠금 (초기 PIN은 앱 설정에서 지정·변경) |
 
 ## 구조
 
@@ -67,8 +67,8 @@ docs/setup.md         연결 설명서
 | E `tag` | `cmd` 면 고정폭 말풍선 + 복사용으로 표시 |
 
 ```bash
-gog sheets append 1M-2OYaC9GvuK7tinjlmJ9MEP81k4zcSLS0gYZI0zar8 'MobileFeed!A1' \
-  --input RAW --values-json '[["FEED-2","2026-12-05 12:10:00","뭉치","cd C:\\Users\\YongMin\\Desktop\\kdp-coloring-studio; git pull --ff-only","cmd"]]'
+gog sheets append <작업함_시트_ID> 'MobileFeed!A1' \
+  --input RAW --values-json '[["FEED-2","2026-12-05 12:10:00","뭉치","cd C:\\Users\\<사용자>\\Desktop\\kdp-coloring-studio; git pull --ff-only","cmd"]]'
 ```
 
 답장은 두 갈래로 보입니다 — ① `MobileFeed` 에 뭉치 이름으로 한 줄, ② 이 방에서 보낸 메시지는 `Tasks` 에 쌓여 5분 주기 스케줄이 답합니다.
@@ -122,8 +122,8 @@ https://khanzyg.github.io/building-merge-toss/desk/media/…
 
 ## 보안
 
-- 이 저장소에는 **어떤 토큰도 들어 있지 않습니다.** 브리지 토큰·시트 URL·릴레이 키는
-  브라우저 `localStorage`(또는 Apps Script 스크립트 속성)에만 있어요.
+- 브리지 토큰·시트 주소·실제 Apps Script 배포 URL은 저장소에 넣지 않습니다. 앱에서는 브라우저 `localStorage`, 서버 쪽에서는 Apps Script 스크립트 속성에만 두세요.
+- `Code.gs`의 `KEY` 와 앱의 릴레이 키 기본값은 설치용 예시값입니다. 실제로 쓸 때는 반드시 다른 값으로 바꿔 두세요.
 - PIN 잠금은 이 브라우저 안의 화면 잠금입니다(대화 기록은 기기에만 저장). 서버 인증이 아닙니다.
 - 대화는 `localStorage`에만 저장되고 시트에는 뭉치에게 보낸 문장만 쌓입니다.
 
